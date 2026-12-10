@@ -104,12 +104,20 @@ add('The reviewer meter is hidden at the start when reviewers were not consulted
 
 const jsFiles = fs.readdirSync(path.join(ROOT, 'js')).filter((f) => f.endsWith('.js')).map((f) => path.join('js', f));
 const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
+// Real names may appear only in the author's real-world section, between its markers in data.js.
 const nameHits = [];
-for (const f of jsFiles) read(f).split('\n').forEach((l, i) => {
-  const hit = l.match(/\b(Sama|Meta|OpenAI|Majorel|Motaung)\b/) || l.match(/\b(sama|openai|majorel|motaung)\b/i);
-  if (hit) nameHits.push(`${f}:${i + 1} "${hit[0]}"`);
-});
-add('No real company or person names in js/', nameHits.length === 0, nameHits.slice(0, 5).join(', ') || `${jsFiles.length} files`);
+let realWorldLines = 0;
+for (const f of jsFiles) {
+  let inside = false;
+  read(f).split('\n').forEach((l, i) => {
+    if (/REAL-WORLD SECTION START/.test(l)) { inside = true; return; }
+    if (/REAL-WORLD SECTION END/.test(l)) { inside = false; return; }
+    if (inside) { realWorldLines++; return; }
+    const hit = l.match(/\b(Sama|Meta|OpenAI|Majorel|Motaung|Facebook|TikTok|ChatGPT|TIME|TechCrunch|Pulitzer|RNZ|CNN)\b/) || l.match(/\b(sama|openai|majorel|motaung|facebook|tiktok|chatgpt)\b/i);
+    if (hit) nameHits.push(`${f}:${i + 1} "${hit[0]}"`);
+  });
+}
+add('No real company or person names in js/ outside the real-world section', nameHits.length === 0 && realWorldLines > 0, nameHits.slice(0, 5).join(', ') || `${jsFiles.length} files; ${realWorldLines} lines in the real-world section skipped`);
 const dashHits = [];
 for (const f of [...jsFiles, 'index.html']) read(f).split('\n').forEach((l, i) => { if (l.includes('—')) dashHits.push(`${f}:${i + 1}`); });
 add('No em dashes in player-facing copy', dashHits.length === 0, dashHits.slice(0, 5).join(', ') || 'js/ and index.html');
@@ -130,8 +138,8 @@ console.log('\nRelease checks');
 for (const c of checks) console.log(`  [${c.ok === true ? 'x' : c.ok === false ? '!' : ' '}] ${c.name}${c.detail ? `  (${c.detail})` : ''}`);
 
 // Not a brief check, but nothing ships until it is done.
-const pending = D.COPY.debrief.realWorld.paragraphs.length === 0;
-if (pending) console.log('\nPending before release (not a code check): the real-world case text in COPY.debrief.realWorld (TODO(Sandrah) in js/data.js).');
+const RW = D.COPY.debrief.realWorld;
+console.log(`\nReal-world section: last checked ${RW.lastChecked}. Update COPY.debrief.realWorld.lastChecked in js/data.js after re-checking the sources.`);
 
 const failed = checks.filter((c) => c.ok === false).length;
 const skipped = checks.filter((c) => c.ok === null).length;

@@ -82,16 +82,29 @@ check('Skipping the reviewers shows up as Perspective taking skipped', () => {
   assert.ok(state.run.tripwires.some((tw) => tw.outcome === 'broken') === (broke.length > 0));
 });
 
-check('The real-world section is a marked placeholder, not written text', () => {
+const same = (a, b) => assert.strictEqual(JSON.stringify(a), JSON.stringify(b));
+check('The real-world section is the author\'s case, with a date field and linked sources', () => {
   const RW = D.COPY.debrief.realWorld;
-  assert.strictEqual(RW.paragraphs.length, 0);
-  assert.ok(/TODO\(Sandrah\): write and fact-check before release/.test(fs.readFileSync(path.join(__dirname, '..', 'js', 'data.js'), 'utf8')));
+  assert.strictEqual(RW.title, 'The real world');
+  assert.ok(/^[A-Z][a-z]+ \d{4}$/.test(RW.lastChecked), RW.lastChecked);
+  same(RW.columns, ['In the game', 'In real life']);
+  same(RW.pairs.map((p) => p.game), ['The contract terms', 'Listen First', 'Amani goes to the press', 'The Exit', 'The Ruling', 'Reviewer Welfare', 'Every City Wants One']);
+  same(RW.sections.map((x) => x.title), ['Closer to SENTINEL', 'What the companies say', 'Where it stands', 'The workers organized']);
+  assert.ok(RW.sections.find((x) => x.title === 'Where it stands').text.startsWith('As of {lastChecked},'));
+  assert.strictEqual(RW.sources.length, 7);
+  for (const x of RW.sources) assert.ok(/^https:\/\//.test(x.url), x.url);
+  assert.ok(!('placeholder' in RW) && !/TODO\(Sandrah\)/.test(fs.readFileSync(path.join(__dirname, '..', 'js', 'data.js'), 'utf8')));
+  same(D.LESSONS.sentinel.map((l) => l.title), ['Meaningful human control']);
 });
 
-check('The reference path is gone and the new discussion questions are in', () => {
+check('The reference path is gone and there are exactly the four discussion questions', () => {
   assert.ok(!('referencePath' in E) && !('simulateExpected' in E));
-  for (const q of ['Who did SENTINEL depend on that you never saw on the main screen?', 'When did you decide the reviewers were, or were not, your responsibility?', 'Which tripwire did you set, and would you keep it again?'])
-    assert.ok(D.COPY.discussion.includes(q), q);
+  same(D.COPY.discussion, [
+    'Who did SENTINEL depend on that you never saw on the main screen?',
+    'When did you decide the reviewers were, or were not, your responsibility?',
+    'Which tripwire did you set, and would you keep it again?',
+    'When was the moment you could still have changed course cheaply? Did you notice it at the time?',
+  ]);
 });
 
 console.log(`\n${passed} checks passed`);

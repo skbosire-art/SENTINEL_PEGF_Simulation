@@ -845,13 +845,8 @@ TH.data = {
   LESSONS: {
     sentinel: [
       { title: 'Meaningful human control', text: 'Since 2014, countries have debated lethal autonomous weapons at the UN Convention on Certain Conventional Weapons. A central idea is keeping humans meaningfully in control of decisions to use force.' },
-      { title: 'Risk-tiered rules', text: 'The EU AI Act (in force since August 2024) has banned some uses since February 2025, including most real-time facial recognition by police in public spaces. It phases in strict requirements for "high-risk" systems from late 2027.' },
-      { title: 'Surveillance creep', text: 'In 2019, San Francisco became the first major US city to ban government use of facial recognition. Several other cities followed.' },
     ],
-    frameworks: [
-      { title: 'The Collingridge dilemma', text: 'Early on, a technology is easy to change but its effects are hard to predict. Once the effects are clear, it is entrenched and hard to change. That\'s why retrofitting safeguards in Phase II cost 1.5× as much.' },
-      { title: 'Dual use', text: 'Almost every powerful technology can help or harm. The question is rarely "is it good?" but "under what conditions, for whom, and with what safeguards?"' },
-    ],
+    // The other parallels were cut after the playtest: see archive/v2-playtest-cuts.md.
   },
 
   // Player-facing copy used by ui.js. Strings may contain <b> markup.
@@ -867,7 +862,7 @@ TH.data = {
         ['PH-I · DESIGN', 'Listen to three groups first. Then set the rollout speed, safeguards and reviewer contract, and write one or two tripwires.'],
         ['PH-II · OVERSIGHT', 'Regulators, heroes, investors, communities and villains react. Choose pivots. Safeguards added now cost 1.5×.'],
         ['PH-III · ROLLOUT', 'Five years, one at a time. Incidents come from the risks you left open. Every crisis needs a decision.'],
-        ['PH-IV · DEBRIEF', 'Letter grades, what your choices showed, and the real-world cases behind your dilemmas.'],
+        ['PH-IV · DEBRIEF', 'Letter grades, what your choices showed, and the real people behind the story.'],
       ],
       contentNote: 'This simulation includes themes of workplace trauma. It does not show violent content.',
       gradedNote: 'There is no perfect score. Every choice trades one grade against another. That is the point.',
@@ -938,14 +933,45 @@ TH.data = {
       pathsTitle: 'Three strong paths',
       pathsIntro: 'Three very different designs that scored well when played thoughtfully. None of them is the answer. Each one trades something away.',
       pathsLocked: 'Play once more to see three strong paths and the trade-off each one makes.',
-      // TODO(Sandrah): write and fact-check before release. The real-world case for the reviewer story goes here.
+      // REAL-WORLD SECTION START
+      // Supplied by the author, used as written. This is the only place real company and person
+      // names may appear; tests/playtest.js skips the lines between these markers. Do not add facts,
+      // numbers or quotes, and do not describe the content the moderators watched.
+      // To update the date, change `lastChecked`: it also fills "As of {lastChecked}" below.
       realWorld: {
         title: 'The real world',
-        intro: 'The story you just played is fiction. What follows is not.',
-        paragraphs: [],
-        sources: [],
-        placeholder: 'Placeholder: the real-world case for this section has not been added yet.',
+        intro: 'SENTINEL is invented. The people who train systems like it are not.',
+        caseTitle: "Kenya's content moderators v. Meta and Sama",
+        lastChecked: 'December 2026',
+        lastCheckedLabel: 'Last checked',
+        columns: ['In the game', 'In real life'],
+        pairs: [
+          { game: "The contract terms", real: "Daniel Motaung, a South African moderator hired by the outsourcing firm Sama to review Facebook posts in Nairobi, says he was paid about $2.20 an hour." },
+          { game: "Listen First", real: "Motaung says nobody told him what the job involved before he arrived in 2019." },
+          { game: "Amani goes to the press", real: "In 2019, Sama fired Motaung after he led more than 100 colleagues in trying to form a union. Sama says he was fired for bullying and pressuring colleagues. In 2022, he sued Sama and Meta in Nairobi." },
+          { game: "The Exit", real: "In early 2023, Sama stopped moderating for Meta and let its Nairobi moderators go. More than 180 of them sued. They say the layoffs were unlawful and that Meta told its new contractor, Majorel, not to hire them." },
+          { game: "The Ruling", real: "In 2023, Kenya's labour court called Meta the moderators' primary employer. The work was Meta's, done on Meta's tools, measured against Meta's targets. Meta appealed. In 2024, Kenya's Court of Appeal confirmed that Meta can be sued in Kenya." },
+          { game: "Reviewer Welfare", real: "In December 2024, a psychiatrist's assessment filed in court found that 81% of the 144 moderators assessed had severe PTSD." },
+          { game: "Every City Wants One", real: "Kenya's parliament then debated a bill on who is responsible for outsourced workers: the local contractor, or the companies that control and profit from the work." },
+        ],
+        sections: [
+          { title: "Closer to SENTINEL", text: "OpenAI also used Sama workers in Kenya to label toxic text for ChatGPT's safety filter. TIME reported take-home pay of about $1.32 to $2 an hour. Sama ended the work in February 2022, eight months early. Sama disputed some of TIME's figures." },
+          { title: "What the companies say", text: "Meta says it was not the moderators' employer, and that its contracts require partners to provide fair pay, counselling and support. Sama says it followed Kenyan labour law." },
+          { title: "Where it stands", text: "As of {lastChecked}, the case has no trial date. In April 2026, the court ordered the companies to hand over documents and called the people who swore affidavits for cross-examination. In November 2026, Sama told its creditors it is winding down. It is not yet clear what that means for the case." },
+          { title: "The workers organized", text: "In May 2023, more than 150 moderators working on Facebook, TikTok and ChatGPT met in Nairobi and voted to form the first African Content Moderators Union." },
+        ],
+        sourcesTitle: 'Sources',
+        sources: [
+          { label: "TIME, \"OpenAI Used Kenyan Workers on Less Than $2 Per Hour\" (2023)", url: "https://time.com/6247678/openai-chatgpt-kenya-workers/" },
+          { label: "TIME, African Content Moderators Union (2023)", url: "https://time.com/6275995/chatgpt-facebook-african-workers-union" },
+          { label: "Business & Human Rights Resource Centre, Meta & Sama lawsuit tracker", url: "https://www.business-humanrights.org/en/latest-news/meta-sama-lawsuit-re-poor-working-conditions-human-trafficking-kenya/" },
+          { label: "TechCrunch, court rules Meta can be sued in Kenya (2023)", url: "https://techcrunch.com/2023/04/20/meta-can-be-sued-in-kenya-over-alleged-unlawful-sacking-and-blacklisting-of-moderators-court-rules" },
+          { label: "RNZ / CNN, PTSD diagnoses (2024)", url: "https://www.rnz.co.nz/news/world/537426/facebook-inflicted-lifelong-trauma-on-kenyan-content-moderators-campaigners-say" },
+          { label: "Pulitzer Center, who carries responsibility for outsourced workers", url: "https://pulitzercenter.org/node/37978" },
+          { label: "Tech-ish, case status and Sama winding down (November 2026)", url: "https://tech-ish.com/2026/11/17/meta-moderators-nairobi-mental-health-sama/" },
+        ],
       },
+      // REAL-WORLD SECTION END
       parallelsTitle: 'Other real-world parallels',
       accuracy: 'Threat detection accuracy',
       hours: 'Hours of footage reviewed by people',
@@ -962,10 +988,7 @@ TH.data = {
       'Who did SENTINEL depend on that you never saw on the main screen?',
       'When did you decide the reviewers were, or were not, your responsibility?',
       'Which tripwire did you set, and would you keep it again?',
-      'Which single Phase I decision shaped your outcome most? Would you make it again?',
-      'Who did your design leave out of the decision, and how did that show up later?',
       'When was the moment you could still have changed course cheaply? Did you notice it at the time?',
-      'Pick a real emerging technology in the news this month. Which of these grades is its developer neglecting?',
     ],
   },
 };

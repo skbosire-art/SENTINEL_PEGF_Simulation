@@ -41,3 +41,9 @@ Everything below is in `v1/js/data.js` unless noted.
 | Reference path: `simulateExpected` and `referencePath` in `js/engine.js`, `fillReference` in `js/ui.js`, and its debrief panel | `v2-reference-path/reference-path.js` | Brief 5.3: a single best design let players copy the answer. Replaced by three strong paths after a second playthrough (`STRONG_PATHS` in `js/data.js`) |
 | Innovation & Impact grade: "How many people SENTINEL protected." Tip: "Reach suffered. Long delays or low trust kept SENTINEL from the people who needed it. Caution has a cost too." | Folded into Public Safety (months unprotected) and Business (cities served) | Brief 5.1: grades are the four meters plus a business line |
 | Financial Health grade: "Five-year return on capital, including the value of the business you built." Tip: "Returns were thin. Long delays and costly crises eat into capital. Responsible does not have to mean unprofitable." | Folded into Business | Brief 5.1 |
+
+## Removed after the v2 playtest
+
+| Removed | Now | Why |
+|---|---|---|
+| Four "Other real-world parallels" (EU AI Act, surveillance creep, Collingridge, dual use), three discussion questions, and the real-world placeholder | [`v2-playtest-cuts.md`](v2-playtest-cuts.md), word for word | The author's playtest: keep the debrief focused on the reviewer case. Only "Meaningful human control" and four questions stay |

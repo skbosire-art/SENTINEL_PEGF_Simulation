@@ -431,7 +431,19 @@ textarea:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
 .documentary h4 { font-size: 1.05rem; margin-bottom: 0.2rem; }
 .documentary p, .documentary li { max-width: 68ch; }
 .doc-intro { font-style: italic; color: #444; }
-.doc-placeholder { border: 1px dashed #666; padding: 0.9rem 1rem; color: #333; background: #fafafa; font-family: var(--mono); font-size: 0.85rem; }
+.doc-checked { margin-top: -0.4rem; color: #444; font-size: 0.9rem; }
+.doc-pairs { width: 100%; max-width: 72rem; border-collapse: collapse; margin: 1rem 0 1.5rem; }
+.doc-pairs th, .doc-pairs td { text-align: left; vertical-align: top; padding: 0.7rem 0.9rem 0.7rem 0; border-top: 1px solid #c8c8c8; font-family: Georgia, 'Times New Roman', serif; }
+.doc-pairs thead th { border-top: 0; border-bottom: 1px solid #1a1a1a; font-size: 0.85rem; color: #444; font-weight: 700; }
+.doc-pairs tbody th { width: 30%; font-weight: 700; }
+.doc-sources a { color: #1d4f91; overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  .doc-pairs thead { display: none; }
+  .doc-pairs, .doc-pairs tbody, .doc-pairs tr, .doc-pairs th, .doc-pairs td, .doc-pairs tbody th { display: block; width: auto; }
+  .doc-pairs tr { border-top: 1px solid #c8c8c8; padding: 0.6rem 0; }
+  .doc-pairs th, .doc-pairs td { border: 0; padding: 0.15rem 0; }
+  .doc-pairs th::before, .doc-pairs td::before { content: attr(data-label); display: block; font-size: 0.75rem; color: #444; font-weight: 400; }
+}
 .doc-items { display: grid; gap: 1.1rem; }
 .doc-item p { margin: 0; }
 .doc-sources, .doc-questions { padding-left: 1.3rem; }

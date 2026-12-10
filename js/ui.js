@@ -633,14 +633,23 @@
   // The real world: a plain documentary layout, no comic styling (v2 5.4).
   function documentary() {
     const RW = C.debrief.realWorld;
-    const lessons = [...D.LESSONS.sentinel, ...D.LESSONS.frameworks].map((l) => `<div class="doc-item"><h4>${l.title}</h4><p>${l.text}</p></div>`).join('');
-    const body = RW.paragraphs.length
-      ? RW.paragraphs.map((t) => `<p>${t}</p>`).join('') + (RW.sources.length ? `<ol class="doc-sources">${RW.sources.map((x) => `<li>${x}</li>`).join('')}</ol>` : '')
-      : `<p class="doc-placeholder" role="note">${RW.placeholder}</p>`;
+    const lessons = D.LESSONS.sentinel.map((l) => `<div class="doc-item"><h4>${l.title}</h4><p>${l.text}</p></div>`).join('');
+    const [colGame, colReal] = RW.columns;
+    const pairs = RW.pairs.map((r) => `<tr><th scope="row" data-label="${colGame}">${esc(r.game)}</th><td data-label="${colReal}">${esc(r.real)}</td></tr>`).join('');
+    const sections = RW.sections.map((x) => `<h4>${esc(x.title)}</h4><p>${esc(fill(x.text, { lastChecked: RW.lastChecked }))}</p>`).join('');
+    const sources = RW.sources.map((x) => `<li><a href="${x.url}" target="_blank" rel="noopener noreferrer">${esc(x.label)}</a></li>`).join('');
     return `<section class="documentary" aria-labelledby="doc-title">
       <h2 id="doc-title">${RW.title}</h2>
       <p class="doc-intro">${RW.intro}</p>
-      ${body}
+      <h3>${esc(RW.caseTitle)}</h3>
+      <p class="doc-checked">${RW.lastCheckedLabel}: ${RW.lastChecked}</p>
+      <table class="doc-pairs">
+        <thead><tr><th scope="col">${colGame}</th><th scope="col">${colReal}</th></tr></thead>
+        <tbody>${pairs}</tbody>
+      </table>
+      ${sections}
+      <h4>${RW.sourcesTitle}</h4>
+      <ul class="doc-sources">${sources}</ul>
       <h3>${C.debrief.parallelsTitle}</h3>
       <div class="doc-items">${lessons}</div>
       <h3>Discussion questions</h3>
