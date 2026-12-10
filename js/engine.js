@@ -5,6 +5,7 @@
   const D = TH.data;
   const CONCERN_IDS = D.CONCERNS.map((c) => c.id);
   const GRADE_IDS = Object.keys(D.COPY.grades);
+  const CONTRACT_KEYS = Object.keys(D.CONTRACT);
   const SEV_POINTS = [0, 8, 15, 24];
   const clamp = (v, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, v));
   const sum = (arr, f) => arr.reduce((s, x) => s + (f ? f(x) : x), 0);
@@ -18,37 +19,60 @@
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   }
 
-  function isComplete(design) {
-    return !!design.rollout;
+  function emptyDesign() {
+    return { listened: [], listenLocked: false, rollout: null, safeguards: [], contract: { pay: null, cap: null, model: null }, tripwires: [] };
   }
 
   function emptyPivots() {
     return { chosen: [], retrofits: [] };
   }
 
+  // What still has to be chosen before the design can be locked.
+  function missing(design) {
+    const out = [];
+    if (!design.listenLocked) out.push('listen');
+    if (!design.rollout) out.push('rollout');
+    for (const k of CONTRACT_KEYS) if (!design.contract[k]) out.push(k);
+    if (!design.tripwires.length) out.push('tripwires');
+    return out;
+  }
+
+  function isComplete(design) {
+    return missing(design).length === 0;
+  }
+
   function safeguardIds(design, pivots) {
     return [...design.safeguards, ...pivots.retrofits];
   }
 
-  function capexOf(design, pivots = emptyPivots()) {
+  function contractTerms(contract) {
+    return CONTRACT_KEYS.map((k) => D.CONTRACT[k].options[contract[k]]).filter(Boolean);
+  }
+
+  function capexOf(design, pivots = emptyPivots(), { includeContract = true } = {}) {
     return (
       D.TECH.devCost +
       sum(design.safeguards, (id) => D.SAFEGUARDS[id].cost) +
       sum(pivots.retrofits, (id) => D.SAFEGUARDS[id].cost * D.RETROFIT.costMult) +
-      sum(pivots.chosen, (id) => D.PIVOTS[id].cost)
+      sum(pivots.chosen, (id) => D.PIVOTS[id].cost) +
+      (includeContract ? sum(contractTerms(design.contract), (t) => t.setup || 0) : 0)
     );
   }
 
   // Everything that follows from the design + pivots (+ residual modifiers from events).
+  // Works on a partial design too (Phase I sidebar), using neutral values for missing choices.
   function derive(design, pivots = emptyPivots(), mods = {}) {
-    if (!isComplete(design)) return null;
     const t = D.TECH;
     const city = D.CITY;
     const lic = D.LICENSE;
-    const ro = D.ROLLOUT[design.rollout];
+    const ro = D.ROLLOUT[design.rollout] || { name: '', delay: 0, ramp: 0, riskMult: 1 };
     const sgIds = safeguardIds(design, pivots);
     const sgs = sgIds.map((id) => D.SAFEGUARDS[id]);
     const pvs = pivots.chosen.map((id) => D.PIVOTS[id]);
+    const terms = contractTerms(design.contract);
+    const bonuses = design.listened
+      .map((g) => D.LISTEN.groups[g].bonus)
+      .filter((b) => b && sgIds.includes(b.safeguard));
 
     const inherent = {};
     const residual = {};
@@ -56,6 +80,7 @@
       let v = t.concerns[c] * ro.riskMult;
       inherent[c] = clamp(v, 0, 1);
       for (const sg of sgs) v *= 1 - (sg.mitig[c] || 0);
+      for (const b of bonuses) v *= 1 - (b.mitig[c] || 0);
       for (const pv of pvs) {
         v *= 1 - ((pv.mitig && pv.mitig[c]) || 0);
         v *= (pv.concernMult && pv.concernMult[c]) || 1;
@@ -67,13 +92,15 @@
     const wsum = sum(D.CONCERNS, (c) => c.weight);
     const avgRes = sum(D.CONCERNS, (c) => c.weight * residual[c.id]) / wsum;
     const maxRes = Math.max(...CONCERN_IDS.map((c) => residual[c]));
+    const worst = CONCERN_IDS.reduce((a, b) => (residual[b] > residual[a] ? b : a));
     const harm = Math.round(avgRes * 100);
 
-    // Delay: safeguards run partly in parallel; retrofits add a fixed rework window.
+    // Delay: safeguards run partly in parallel; retrofits add a fixed rework window; a footage cap slows labeling.
     const sgMonths = design.safeguards.map((id) => D.SAFEGUARDS[id].months);
     const sgDelay = sgMonths.length ? Math.max(...sgMonths) + 0.25 * (sum(sgMonths) - Math.max(...sgMonths)) : 0;
     const retroDelay = pivots.retrofits.length ? D.RETROFIT.months + (pivots.retrofits.length - 1) : 0;
-    const baseDelay = Math.round(ro.delay + sgDelay + retroDelay + sum(pvs, (p) => p.months || 0));
+    const capMonths = sum(terms, (x) => x.months || 0);
+    const baseDelay = Math.round(ro.delay + sgDelay + retroDelay + capMonths + sum(pvs, (p) => p.months || 0));
 
     // Regulatory review scrutinizes the worst residual risk hardest.
     const pressure = city.reg * (0.6 * maxRes + 0.4 * avgRes) * prod(pvs, (p) => p.regRelief || 1);
@@ -81,25 +108,29 @@
     const regDelay = Math.round(Math.max(0, pressure - 0.15) * 30 * delayRelief);
     const fine = Math.round(Math.max(0, pressure - 0.3) * 200);
 
-    const legitimacyStart = clamp(80 - pressure * 70 + sum(sgs, (s) => s.legitimacy || 0) + sum(pvs, (p) => p.legitimacy || 0));
+    const legitimacyStart = clamp(80 - pressure * 70 + sum(sgs, (s) => s.legitimacy || 0) + sum(pvs, (p) => p.legitimacy || 0) + sum(terms, (x) => x.legitimacy || 0));
     const trustStart = clamp(5 + city.trust * 100 + sum(sgs, (s) => s.trust || 0) + sum(pvs, (p) => p.trust || 0) - harm * 0.2);
-    const welfareStart = clamp(D.REVIEWERS.welfareStart + sum(sgs, (s) => s.welfare || 0));
+    const welfareStart = clamp(D.REVIEWERS.welfareBase + sum(terms, (x) => x.welfare || 0) + sum(sgs, (s) => s.welfare || 0));
     const welfareShield = clamp(sum(sgs, (s) => s.welfareShield || 0), 0, 1);
+    const welfareDrift = sum(terms, (x) => x.drift || 0);
 
     const adoptPenalty = sum(sgs, (s) => s.adoptPenalty || 0);
     const potential = clamp(0.7 * lic.adoptMult * (1 - adoptPenalty) * prod(pvs, (p) => p.adoptMult || 1), 0.05, 1);
     const annualRev = t.market * city.marketMult * lic.revMult * prod(pvs, (p) => p.revMult || 1);
     const capex = capexOf(design, pivots);
+    const overBudget = Math.max(0, capex - D.BUDGET);
 
     return {
-      t, city, lic, ro, sgIds,
-      inherent, residual, harm, avgRes, maxRes,
-      capex, overBudget: Math.max(0, capex - D.BUDGET),
-      baseDelay, pressure, regDelay, fine,
-      legitimacyStart, trustStart, welfareStart, welfareShield,
+      t, city, lic, ro, sgIds, terms,
+      inherent, residual, harm, avgRes, maxRes, worst,
+      capex, overBudget,
+      baseDelay, capMonths, pressure, regDelay, fine,
+      legitimacyStart, trustStart, welfareStart, welfareShield, welfareDrift,
+      patienceStart: Math.min(100, D.PATIENCE.start - overBudget / D.PATIENCE.overBudgetPer),
       potential, annualRev,
       annualCompliance: sum(pvs, (p) => p.annual || 0),
-      flags: Object.fromEntries(pvs.filter((p) => p.flag).map((p) => [p.flag, true])),
+      contractAnnual: sum(terms, (x) => x.annual || 0),
+      contractSetup: sum(terms, (x) => x.setup || 0),
     };
   }
 
@@ -110,125 +141,256 @@
     return 'Severe';
   }
 
+  function riskLabel(r) {
+    if (r >= 0.6) return 'High';
+    if (r >= 0.35) return 'Moderate';
+    return 'Low';
+  }
+
+  // ---------- meters, flags, echoes ----------
+
+  // Change a meter. Damage below 0 is never absorbed silently: it spills to the next
+  // meter in D.SPILL and is recorded in `notes` so the UI can say so.
+  function adjust(run, meter, delta, notes) {
+    if (!delta) return 0;
+    if (meter === 'patience') {
+      run.patience = Math.min(100, run.patience + delta);
+      return delta;
+    }
+    if (meter === 'welfare' && delta < 0) delta *= 1 - (run.welfareShield || 0);
+    const before = run[meter];
+    const raw = before + delta;
+    run[meter] = clamp(raw);
+    if (raw < 0) {
+      const over = -raw;
+      const to = D.SPILL[meter];
+      if (notes) notes.push({ from: meter, to, amount: Math.round(over), hidden: meter === 'welfare' && !run.welfareRevealed });
+      adjust(run, to, -over, notes);
+    }
+    return run[meter] - before;
+  }
+
+  const hasFlag = (run, f) => Object.prototype.hasOwnProperty.call(run.flags, f);
+  function setFlag(run, f) {
+    if (!hasFlag(run, f)) run.flags[f] = run.year;
+  }
+
+  // Roll once, when the choice is made, whether and when it comes back.
+  function addEcho(run, id) {
+    setFlag(run, id);
+    if (run.echoes.some((e) => e.id === id)) return;
+    const e = D.ECHOES[id];
+    const surfaces = rand(run) < e.chance;
+    const [lo, hi] = e.delay;
+    const delay = lo + Math.floor(rand(run) * (hi - lo + 1));
+    run.echoes.push({ id, setYear: run.year, surfaceYear: surfaces ? run.year + delay : null, done: false });
+  }
+
   // ---------- Phase III ----------
 
+  function runDesign(state) {
+    return { ...state.design, contract: state.run.contract };
+  }
+
   function startRun(state) {
-    const d = derive(state.design, state.pivots);
-    return {
+    const { design, pivots } = state;
+    const d = derive(design, pivots);
+    const run = {
       year: 0,
       rng: state.seed,
       delay: d.baseDelay + d.regDelay,
       cash: D.BUDGET - d.capex - d.fine,
-      // The four meters. Reviewer Welfare is tracked but hidden from the player.
+      // The four meters. Reviewer Welfare is tracked from the start but only shown once revealed.
       safety: 100,
       welfare: d.welfareStart,
       trust: d.trustStart,
       legitimacy: d.legitimacyStart,
+      patience: d.patienceStart,
+      welfareShield: d.welfareShield,
+      welfareRevealed: design.listened.includes('reviewers'),
+      contract: { ...design.contract },
       adoption: 0,
       reach: 0,
       potentialMult: 1,
       revMult: 1,
       mods: {},
       incidents: 0,
-      flags: { ...d.flags },
+      crises: 0,
+      flags: {},
+      echoes: [],
+      tripwires: design.tripwires.map((tw) => ({ ...tw, fired: null, outcome: null })),
       used: [],
       ledger: [],
+      queue: [],
+      current: null,
+      yearInfo: null,
+      suspensions: [],
+      ended: null,
+      finished: false,
+      epilogue: [],
       totalRev: 0,
       totalOpex: 0,
       lastNet: 0,
-      current: null,
     };
+    for (const id of pivots.chosen) {
+      const p = D.PIVOTS[id];
+      if (p.flag) setFlag(run, p.flag);
+      if (p.echo) addEcho(run, p.echo);
+      if (p.patience) run.patience = Math.min(100, run.patience + p.patience);
+    }
+    return run;
   }
 
   // Shared year dynamics for both interactive and expected-value runs.
-  function yearDynamics(run, design, pivots) {
+  function yearDynamics(run, design, pivots, notes) {
     run.year += 1;
-    const dd = derive(design, pivots, run.mods);
+    const dd = derive({ ...design, contract: run.contract }, pivots, run.mods);
     const active = clamp(12 * run.year - run.delay, 0, 12) / 12;
     const pot = clamp(dd.potential * run.potentialMult, 0.05, 1);
-    if (active > 0) run.adoption += (pot - run.adoption) * dd.ro.ramp * active;
+    let stalled = false;
+    if (active > 0) {
+      let growth = (pot - run.adoption) * dd.ro.ramp * active;
+      if (growth > 0 && run.trust < D.FLOORS.trustGrowth) {
+        growth = 0;
+        stalled = true;
+      }
+      run.adoption += growth;
+    }
     const tf = 0.4 + (0.6 * run.trust) / 100;
     const revenue = dd.annualRev * run.revMult * run.adoption * tf;
-    const opex = (active > 0 ? dd.t.opex * (0.5 + (0.5 * run.adoption) / pot) : dd.t.opex * 0.3) + dd.annualCompliance;
+    const opex = (active > 0 ? dd.t.opex * (0.5 + (0.5 * run.adoption) / pot) : dd.t.opex * 0.3) + dd.annualCompliance + dd.contractAnnual;
     run.reach = dd.t.reachMax * dd.city.impactMult * run.adoption * tf;
     run.cash += revenue - opex;
     run.totalRev += revenue;
     run.totalOpex += opex;
     run.lastNet = revenue - opex;
-    if (dd.sgIds.includes('ethicsboard')) run.trust = clamp(run.trust + 1);
-    return { dd, active, revenue, opex, exposure: active > 0 ? 0.35 + 0.65 * run.adoption : 0.1 };
+    if (dd.sgIds.includes('ethicsboard')) adjust(run, 'trust', 1, notes);
+    adjust(run, 'welfare', dd.welfareDrift, notes);
+    const P = D.PATIENCE;
+    adjust(run, 'patience', active === 0 ? P.preLaunch : clamp(run.lastNet / P.netPer, P.maxLoss, P.maxGain));
+    return { dd, active, revenue, opex, stalled, exposure: active > 0 ? 0.35 + 0.65 * run.adoption : 0.1 };
   }
 
   function incidentChance(residual, exposure) {
     return Math.min(0.95, Math.pow(residual, 1.4) * 0.9 * exposure);
   }
 
-  function applyIncidentHit(run, sev, w = 1) {
-    const before = { trust: run.trust, legitimacy: run.legitimacy, safety: run.safety };
-    run.trust = clamp(run.trust - w * sev * 6);
-    run.legitimacy = clamp(run.legitimacy - w * sev * (3 + 5 * D.CITY.reg));
-    run.safety = clamp(run.safety - w * SEV_POINTS[sev]);
+  function applyIncidentHit(run, sev, w = 1, notes) {
+    const dTrust = adjust(run, 'trust', -w * sev * 6, notes);
+    const dLegit = adjust(run, 'legitimacy', -w * sev * (3 + 5 * D.CITY.reg), notes);
+    const dSafety = adjust(run, 'safety', -w * SEV_POINTS[sev], notes);
     run.cash -= w * sev * 40;
-    return {
-      trust: Math.round(before.trust - run.trust),
-      legitimacy: Math.round(before.legitimacy - run.legitimacy),
-      safety: Math.round(before.safety - run.safety),
-      cash: w * sev * 40,
-    };
+    return { trust: Math.round(-dTrust), legitimacy: Math.round(-dLegit), safety: Math.round(-dSafety), cash: w * sev * 40 };
   }
 
-  function applyCleanYear(run, w = 1) {
-    run.trust = clamp(run.trust + 3 * w);
-    run.legitimacy = clamp(run.legitimacy + 2.5 * w);
+  function applyCleanYear(run, w = 1, notes) {
+    adjust(run, 'trust', 3 * w, notes);
+    adjust(run, 'legitimacy', 2.5 * w, notes);
+  }
+
+  function pickMainEvent(state, y) {
+    const run = state.run;
+    const incidentKeys = Object.keys(D.EVENTS).filter((c) => !run.used.includes(c));
+    let best = null;
+    for (const c of incidentKeys) {
+      const p = incidentChance(y.dd.residual[c], y.exposure);
+      if (rand(run) < p && (!best || p > best.p)) best = { c, p };
+    }
+    // Captain Valor never endorses a company that blamed him.
+    const pool = D.OPPORTUNITIES.filter((o) => !run.used.includes(o.id) && !(o.id === 'endorse' && hasFlag(run, 'blamed_valor')));
+    // If every dilemma has been used, the most likely remaining incident fires instead.
+    if (!best && !pool.length && incidentKeys.length) {
+      best = incidentKeys.map((c) => ({ c, p: incidentChance(y.dd.residual[c], y.exposure) })).sort((a, b) => b.p - a.p)[0];
+    }
+    if (best) {
+      run.used.push(best.c);
+      return { kind: 'incident', key: best.c, concern: best.c };
+    }
+    const o = pool[Math.floor(rand(run) * pool.length)];
+    run.used.push(o.id);
+    return { kind: 'opportunity', key: o.id };
   }
 
   function beginYear(state) {
     const run = state.run;
-    const { design, pivots } = state;
-    const y = yearDynamics(run, design, pivots);
-    const incidentKeys = Object.keys(D.EVENTS).filter((c) => !run.used.includes(c));
-    let current = null;
-
-    if (run.flags.coverup && !run.flags.scandalDone && run.year > run.flags.coverupYear && rand(run) < 0.65) {
-      current = { kind: 'scandal', key: 'SCANDAL' };
-    } else if (run.flags.lobbied && !run.flags.lobbyDone && rand(run) < 0.35) {
-      current = { kind: 'scandal', key: 'LOBBY_SCANDAL' };
-    } else {
-      let best = null;
-      for (const c of incidentKeys) {
-        const p = incidentChance(y.dd.residual[c], y.exposure);
-        if (rand(run) < p && (!best || p > best.p)) best = { c, p };
-      }
-      const pool = D.OPPORTUNITIES.filter((o) => !run.used.includes(o.id));
-      // If every dilemma has been used, the most likely remaining incident fires instead.
-      if (!best && !pool.length && incidentKeys.length) {
-        best = incidentKeys.map((c) => ({ c, p: incidentChance(y.dd.residual[c], y.exposure) })).sort((a, b) => b.p - a.p)[0];
-      }
-      if (best) {
-        current = { kind: 'incident', key: best.c, concern: best.c };
-        run.used.push(best.c);
-      } else {
-        const o = pool[Math.floor(rand(run) * pool.length)];
-        current = { kind: 'opportunity', key: o.id };
-        run.used.push(o.id);
+    const notes = [];
+    const y = yearDynamics(run, state.design, state.pivots, notes);
+    // Until the Year 2 event exists (Phase 3), Year 2 itself reveals Reviewer Welfare.
+    let revealed = false;
+    if (!run.welfareRevealed && run.year >= D.REVIEWERS.revealYear) {
+      run.welfareRevealed = true;
+      revealed = true;
+    }
+    run.yearInfo = { year: run.year, revenue: y.revenue, opex: y.opex, active: y.active, stalled: y.stalled, revealed, notes };
+    const queue = [pickMainEvent(state, y)];
+    for (const e of run.echoes) {
+      if (!e.done && e.surfaceYear === run.year) {
+        e.done = true;
+        queue.push({ kind: 'echo', key: e.id });
       }
     }
+    run.queue = queue;
+    nextEvent(state);
+  }
 
-    const ev = eventFor(state, current);
+  // Make the next queued event current and apply anything that happens before the choice.
+  function nextEvent(state) {
+    const run = state.run;
+    const cur = run.queue.shift();
+    const ev = eventFor(state, cur);
+    const notes = [];
     let fallout = null;
-    if (current.kind !== 'opportunity') {
-      fallout = applyIncidentHit(run, ev.severity);
-      run.incidents += 1;
-    } else {
-      applyCleanYear(run);
+    if (cur.kind === 'incident' || cur.kind === 'echo') {
+      fallout = applyIncidentHit(run, ev.severity, 1, notes);
+      run.crises += 1;
+      if (cur.kind === 'incident') run.incidents += 1; // Public Safety incidents, used by tripwires
+    } else if (cur.kind === 'opportunity') {
+      applyCleanYear(run, 1, notes);
+    } else if (cur.kind === 'suspension') {
+      fallout = { lost: cur.lost, patience: -D.SUSPENSION.patience };
     }
-    run.current = { ...current, fallout, revenue: y.revenue, opex: y.opex, active: y.active, resolved: false };
+    run.current = { ...cur, fallout, notes, resolved: false };
+  }
+
+  function tripwireRule(tw) {
+    const m = D.TRIPWIRES.metrics[tw.metric];
+    return `If ${m.name} ${m.dirs[tw.dir]} ${tw.value}, we will ${D.TRIPWIRES.actions[tw.action].name}`;
+  }
+
+  function metricValue(run, metric) {
+    return metric === 'incidents' ? run.incidents : Math.round(run[metric]);
+  }
+
+  function tripped(run, tw) {
+    const v = metricValue(run, tw.metric);
+    return tw.dir === 'below' ? v < tw.value : v > tw.value;
+  }
+
+  function tripwireEvent(state, cur) {
+    const T = D.TRIPWIRES;
+    const tw = state.run.tripwires[cur.tw];
+    const text = T.event.text
+      .replace('{rule}', tripwireRule(tw))
+      .replace('{metric}', T.metrics[tw.metric].name)
+      .replace('{value}', cur.value);
+    const keep = T.actions[tw.action].keep;
+    return {
+      title: T.event.title,
+      sfx: T.event.sfx,
+      text,
+      options: [
+        { label: keep.label, effect: { ...keep.effect, flag: 'kept_tripwire' }, outcome: keep.outcome, tripwire: 'kept' },
+        { label: T.break.label, effect: { ...T.break.effect, flag: 'broke_tripwire' }, outcome: T.break.outcome, tripwire: 'broken' },
+      ],
+    };
   }
 
   function eventFor(state, cur) {
     if (!cur) return null;
-    if (cur.kind === 'scandal') return D[cur.key];
     if (cur.kind === 'incident') return D.EVENTS[cur.key];
+    if (cur.kind === 'echo') return D.ECHOES[cur.key];
+    if (cur.kind === 'suspension') return D.SUSPENSION;
+    if (cur.kind === 'tripwire') return tripwireEvent(state, cur);
     return D.OPPORTUNITIES.find((o) => o.id === cur.key);
   }
 
@@ -238,40 +400,66 @@
     if (safeguard && !safeguardIds(state.design, state.pivots).includes(safeguard)) {
       return { ok: false, why: `Requires: ${D.SAFEGUARDS[safeguard].name}` };
     }
-    if (flag && !state.run.flags[flag]) {
+    if (flag && !hasFlag(state.run, flag)) {
       const source = Object.values(D.PIVOTS).find((p) => p.flag === flag);
       return { ok: false, why: `Requires: ${source ? source.name : flag}` };
     }
     return { ok: true };
   }
 
-  function applyEffect(state, e) {
+  function applyEffect(state, e, notes) {
     const run = state.run;
     run.cash += e.cash || 0;
-    run.trust = clamp(run.trust + (e.trust || 0));
-    run.legitimacy = clamp(run.legitimacy + (e.legitimacy || 0));
-    run.safety = clamp(run.safety + (e.safety || 0));
-    if (e.welfare) {
-      // The Reviewer care program softens welfare damage (v2 decision 4).
-      const shield = e.welfare < 0 ? derive(state.design, state.pivots).welfareShield : 0;
-      run.welfare = clamp(run.welfare + e.welfare * (1 - shield));
-    }
+    for (const m of ['trust', 'legitimacy', 'safety', 'welfare', 'patience']) if (e[m]) adjust(run, m, e[m], notes);
     if (e.adoption) run.adoption = clamp(run.adoption * (1 + e.adoption), 0, 1);
     if (e.potential) run.potentialMult *= e.potential;
     if (e.revMult) run.revMult *= e.revMult;
+    if (e.revenueLoss && run.yearInfo) {
+      const lost = e.revenueLoss * run.yearInfo.revenue;
+      run.cash -= lost;
+      run.lastNet -= lost;
+      run.totalRev -= lost;
+    }
+    if (e.setModel) run.contract.model = e.setModel;
     if (e.residual) {
-      const dd = derive(state.design, state.pivots, run.mods);
+      const dd = derive(runDesign(state), state.pivots, run.mods);
       for (const [k, m] of Object.entries(e.residual)) {
         let targets = [k];
         if (k === 'all') targets = CONCERN_IDS;
-        if (k === 'top') targets = [CONCERN_IDS.reduce((a, b) => (dd.residual[b] > dd.residual[a] ? b : a))];
+        if (k === 'top') targets = [dd.worst];
         for (const c of targets) run.mods[c] = (run.mods[c] || 1) * m;
       }
     }
-    if (e.flag === 'coverup' && !run.flags.coverup) {
-      run.flags.coverup = true;
-      run.flags.coverupYear = run.year;
+    for (const f of [].concat(e.flag || [])) setFlag(run, f);
+    if (e.echo) addEcho(run, e.echo);
+  }
+
+  // After every decision: floors, tripwires and memory.
+  function checkpoint(state) {
+    const run = state.run;
+    if (run.welfare < D.AMANI.thresholds.struggling) setFlag(run, 'amani_gone');
+    if (run.patience < 0) {
+      run.ended = 'defunded';
+      run.queue = [];
+      return;
     }
+    const front = [];
+    if (run.legitimacy <= 0 && !run.suspensions.includes(run.year)) {
+      run.suspensions.push(run.year);
+      const lost = run.yearInfo ? run.yearInfo.revenue : 0;
+      run.cash -= lost;
+      run.lastNet -= lost;
+      run.totalRev -= lost;
+      adjust(run, 'patience', D.SUSPENSION.patience);
+      front.push({ kind: 'suspension', key: 'SUSPENSION', lost });
+    }
+    run.tripwires.forEach((tw, i) => {
+      if (tw.fired == null && tripped(run, tw)) {
+        tw.fired = run.year;
+        front.push({ kind: 'tripwire', key: `tripwire-${i}`, tw: i, value: metricValue(run, tw.metric) });
+      }
+    });
+    run.queue = [...front, ...run.queue];
   }
 
   function resolveEvent(state, idx) {
@@ -280,26 +468,58 @@
     const ev = eventFor(state, cur);
     const opt = ev.options[idx];
     if (!optionAvailable(state, opt).ok) return;
-    applyEffect(state, opt.effect);
-    if (cur.key === 'SCANDAL') run.flags.scandalDone = true;
-    if (cur.key === 'LOBBY_SCANDAL') run.flags.lobbyDone = true;
+    const notes = [];
+    applyEffect(state, opt.effect, notes);
+    if (cur.kind === 'tripwire') run.tripwires[cur.tw].outcome = opt.tripwire;
     cur.resolved = true;
     cur.choice = idx;
+    cur.notes = [...cur.notes, ...notes];
     run.ledger.push({
       year: run.year,
       event: ev.title,
       kind: cur.kind,
       choice: opt.label,
       outcome: opt.outcome,
-      revenue: cur.revenue,
-      opex: cur.opex,
+      revenue: run.yearInfo.revenue,
       cash: run.cash,
       reach: run.reach,
       safety: run.safety,
+      welfare: run.welfare,
       trust: run.trust,
       legitimacy: run.legitimacy,
-      welfare: run.welfare,
+      patience: run.patience,
     });
+    checkpoint(state);
+  }
+
+  // What happens after the current event is resolved.
+  function nextStep(run) {
+    if (run.ended) return 'debrief';
+    if (run.queue.length) return 'continue';
+    if (run.year >= D.YEARS) return 'debrief';
+    return 'year';
+  }
+
+  function advance(state) {
+    const step = nextStep(state.run);
+    if (step === 'continue') nextEvent(state);
+    else if (step === 'year') beginYear(state);
+    return step;
+  }
+
+  // Year 6 epilogue: echoes that would have surfaced after the game ended land now, with a fixed hit.
+  function finishRun(state) {
+    const run = state.run;
+    if (run.finished) return;
+    run.finished = true;
+    for (const e of run.echoes) {
+      if (e.done || e.surfaceYear == null) continue;
+      e.done = true;
+      const notes = [];
+      adjust(run, 'trust', D.EPILOGUE_HIT.trust, notes);
+      adjust(run, 'legitimacy', D.EPILOGUE_HIT.legitimacy, notes);
+      run.epilogue.push({ id: e.id, text: D.ECHOES[e.id].epilogue, notes });
+    }
   }
 
   // ---------- Phase IV ----------
@@ -310,7 +530,6 @@
   ];
   const letter = (s) => LETTERS.find(([min]) => s >= min);
 
-  // Reviewer Welfare is not graded yet: it stays hidden until Phase 2 reveals it.
   function grade(run, d) {
     const net5 = run.cash - D.BUDGET;
     const terminal = Math.max(0, run.lastNet) * 2.5;
@@ -320,6 +539,7 @@
     const raw = {
       innovation: clamp(25 + 80 * Math.sqrt(reachFrac)),
       safety: clamp(run.safety),
+      welfare: clamp(run.welfare),
       trust: clamp(run.trust),
       legitimacy: clamp(run.legitimacy - d.fine / 15 - d.regDelay * 0.6),
       financial: clamp(60 + roi * 40),
@@ -353,21 +573,27 @@
   // Best-balanced Phase I design by expected value. Removed in v2 Phase 5.
   function referencePath() {
     const sgIds = Object.keys(D.SAFEGUARDS);
+    const opts = (k) => Object.keys(D.CONTRACT[k].options);
     let best = null;
     let count = 0;
     for (const rollout of Object.keys(D.ROLLOUT))
-      for (let mask = 0; mask < 1 << sgIds.length; mask++) {
-        const design = { rollout, safeguards: sgIds.filter((_, i) => mask & (1 << i)) };
-        const { grades } = simulateExpected(design);
-        count += 1;
-        if (!best || grades.mean > best.grades.mean) best = { design, grades };
-      }
+      for (const pay of opts('pay'))
+        for (const cap of opts('cap'))
+          for (const model of opts('model'))
+            for (let mask = 0; mask < 1 << sgIds.length; mask++) {
+              const design = { ...emptyDesign(), rollout, contract: { pay, cap, model }, safeguards: sgIds.filter((_, i) => mask & (1 << i)) };
+              const { grades } = simulateExpected(design);
+              count += 1;
+              if (!best || grades.mean > best.grades.mean) best = { design, grades };
+            }
     return { ...best, count };
   }
 
   TH.engine = {
-    clamp, isComplete, emptyPivots, safeguardIds, capexOf, derive, pressureLabel,
-    startRun, beginYear, eventFor, optionAvailable, resolveEvent,
+    clamp, emptyDesign, emptyPivots, missing, isComplete, safeguardIds, contractTerms, capexOf, derive,
+    pressureLabel, riskLabel, tripwireRule,
+    startRun, beginYear, eventFor, optionAvailable, resolveEvent, nextStep, advance, finishRun,
+    applyEffect, hasFlag,
     grade, simulateExpected, referencePath, letter,
   };
 })();

@@ -4,6 +4,7 @@ Written in Phase 0 of the v2 rebuild, against commit `eb15b1c`. It describes v1 
 
 **Changes since v1:**
 - **Phase 1:** one technology, a fixed city and licence, three hidden concerns, five safeguards and four pivots. Meters are now `safety`, `welfare` (hidden), `trust` and `legitimacy`. There are five grades. Copy moved to `TH.data.COPY`. The formulas in sections 4 to 6 still hold, with the region, release and fund terms fixed or removed. See `archive/README.md` for what was removed.
+- **Phase 2:** Listen First (`LISTEN`), reviewer contract terms (`CONTRACT`), tripwires (`TRIPWIRES`), memory flags and echoes (`run.flags`, `ECHOES`, the Year 6 epilogue), floors (`SUSPENSION`, `FLOORS`, investor patience in `PATIENCE`), spill-over at 0 (`SPILL`, `adjust()` in the engine) and Amani (`AMANI`). A year is now a queue of events: the main event, then any echoes, tripwires or a suspension (`beginYear`, `nextEvent`, `checkpoint`, `advance`). Reviewer Welfare is graded. Checks live in `tests/systems.test.js`.
 
 ## 1. Files and load order
 

@@ -318,3 +318,19 @@ These answer the open questions in `docs/ARCHITECTURE.md` section 9. Where they 
 8. **Dev tools.** Update `tools/fuzz.js` and `tools/smoke.mjs` every phase and use them for that phase's checks. Move `tools/calibrate.js` to `/archive` in Phase 1; `tests/playtest.js` replaces it in Phase 6.
 9. **"Best option" test (Phase 3).** For each event, try each option and play the rest of the run randomly many times. The option with the highest mean final GPA is "best". Every arc and pool event has three options.
 10. **This brief** lives at `docs/v2-brief.md` and is committed with `docs/ARCHITECTURE.md` as the Phase 0 commit.
+
+## Decisions (agreed during Phase 2, 9 December 2026)
+
+11. **Reviewer Welfare tripwires** are only offered to players who consulted the Port Halcyon reviewers.
+12. **Year 6 epilogue scandals** cost Trust −10 and Legitimacy −8 each before grading.
+13. **The review contractor** is called **Tidewell Data Services**.
+14. **The Phase I sidebar** shows only capital committed and a "What you heard" panel. All projections are revealed in Phase II.
+
+Implementation calls made in Phase 2 (open to change):
+
+- Listen First is binding: the three meetings are held (locked) before the rest of the design opens, so players cannot preview all six groups.
+- The Reviewer care program's 40% shield applies to all Reviewer Welfare damage, including the yearly drift from contract terms. Quiet events do not exist until Phase 3.
+- Until the Year 2 event exists (Phase 3), the start of Year 2 itself reveals Reviewer Welfare.
+- `state.flags` is a plain object (`flag → year set`) rather than a `Set`, so it can be saved to `localStorage`.
+- Emergency suspension and tripwire events can recur. They are floor rules, not story events, so they are exempt from "no event fires twice".
+- Choices that come back later are marked explicitly in data with `echo:`. They are not detected from the words "quietly" or "say nothing". "Say nothing" inside Fast-Track Files is a reaction to a scandal that is already public, so it does not start a new one.

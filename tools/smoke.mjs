@@ -41,8 +41,18 @@ await ev('localStorage.clear(); location.reload(); true'); await sleep(1500);
 await shot('brief'); await grabText('brief');
 await click('[data-action=start]');
 await grabText('design-initial');
-await click('[data-group=rollout][data-id=staged]');
+// Listen First: skip the reviewers so we can check Reviewer Welfare stays hidden until Year 2.
+for (const g of ['residents', 'league', 'regulators']) await click(`[data-action=listen][data-id=${g}]`);
+await shot('listen-chosen', false);
+await click('[data-action=hold-meetings]');
+await grabText('design-after-listen');
+await click('[data-action=pick-rollout][data-id=staged]');
 for (const s of ['killswitch', 'redteam', 'privacy']) await click(`[data-action=toggle-sg][data-id=${s}]`);
+for (const [term, id] of [['pay', 'living'], ['cap', 'six'], ['model', 'standards']]) await click(`[data-action=pick-term][data-term=${term}][data-id=${id}]`);
+await click('[data-action=tw-add]');
+await ev(`(() => { const el = document.getElementById('tw-0-action'); el.value = 'report'; el.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
+const twOptions = await ev(`[...document.querySelectorAll('#tw-0-metric option')].map((o) => o.textContent).join('|')`);
+await grabText('design');
 await shot('design');
 await click('[data-action=lock]'); await shot('lock-modal', false); await grabText('lock-modal');
 await click('[data-action=confirm-lock]');
@@ -51,23 +61,38 @@ await click('[data-action=toggle-retro][data-id=care]');
 await shot('oversight'); await grabText('oversight');
 await click('[data-action=submit-review]'); await shot('review-modal', false); await grabText('review-modal');
 await click('[data-action=begin-ops]');
-for (let y = 1; y <= 5; y++) {
-  if (y === 1) await shot('year1');
-  await grabText('year' + y);
+const yearNow = () => ev('JSON.parse(localStorage.getItem("threshold-sim-v2")).run.year');
+let steps = 0;
+for (; steps < 40; steps++) {
+  const y = await yearNow();
+  const tag = `y${y}-e${steps}`;
+  if (steps === 0) await shot('year1');
+  await grabText(tag);
   await click('.option:not([disabled])');
-  await grabText('year' + y + '-resolved');
-  if (y === 1) await shot('year1-resolved');
-  await click(y < 5 ? '[data-action=next-year]' : '[data-action=to-debrief]');
+  await grabText(tag + '-resolved');
+  if (y === 2 && !pageText.shotY2) { pageText.shotY2 = ''; await shot('year2'); }
+  const next = await ev(`(document.querySelector('[data-action=continue],[data-action=next-year],[data-action=to-debrief]') || {}).dataset?.action || ''`);
+  if (!next) throw new Error('no next button after ' + tag);
+  await click(`[data-action=${next}]`);
+  if (next === 'to-debrief') break;
 }
 await sleep(3500);
 await ev(`(() => { const el = document.getElementById('player'); el.value = 'Test Player'; el.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
 await shot('debrief'); await grabText('debrief');
 await click('[data-action=download-cert]'); await click('[data-action=export]'); await sleep(2000);
 const phase = await ev('JSON.parse(localStorage.getItem("threshold-sim-v2")).phase');
-console.log('final phase', phase, '| files:', readdirSync(OUT).join(', '));
+console.log('final phase', phase, '| decisions', steps + 1, '| files:', readdirSync(OUT).join(', '));
 console.log(errors.length ? 'ERRORS:\n' + errors.join('\n') : 'No JS errors');
-const BANNED = /Catalyst|Aetherium|MindLink|A-R-I-R|Anticipate|Stilgoe|Novara|—/;
+const BANNED = /Catalyst|Aetherium|MindLink|A-R-I-R|Anticipate|Stilgoe|Novara|\u2014/;
 const hits = Object.entries(pageText).filter(([, t]) => BANNED.test(t)).map(([k, t]) => `${k}: "${t.match(BANNED)[0]}"`);
 console.log(hits.length ? 'BANNED TEXT ON SCREEN:\n' + hits.join('\n') : `No banned text on ${Object.keys(pageText).length} screens`);
-if (errors.length || hits.length) process.exitCode = 1;
+// Reviewers were skipped: "Reviewer Welfare" must not appear before Year 2 (the debrief may reveal it).
+const early = Object.entries(pageText).filter(([k]) => !/^y[2-5]|^debrief/.test(k));
+const leaks = early.filter(([, t]) => /reviewer welfare/i.test(t)).map(([k]) => k);
+console.log(leaks.length ? 'REVIEWER WELFARE LEAKED ON: ' + leaks.join(', ') : `Reviewer Welfare hidden on ${early.length} screens before Year 2`);
+const shownY2 = Object.entries(pageText).some(([k, t]) => /^y2/.test(k) && /reviewer welfare/i.test(t));
+console.log(shownY2 ? 'Reviewer Welfare revealed in Year 2' : 'REVIEWER WELFARE NOT SHOWN IN YEAR 2');
+console.log('Tripwire measures offered without the reviewer visit:', twOptions);
+const twLeak = /reviewer welfare/i.test(twOptions);
+if (errors.length || hits.length || leaks.length || !shownY2 || twLeak) process.exitCode = 1;
 ws.close(); chrome.kill();

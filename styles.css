@@ -282,6 +282,40 @@ ul.tight li { margin-bottom: 0.25rem; }
 
 input[type='text'] { font: inherit; padding: 0.5rem 0.7rem; border: var(--line); border-radius: 4px; min-width: 240px; }
 
+/* ---------- Phase 2 systems ---------- */
+.card.static { cursor: default; }
+.card.static:hover { transform: none; box-shadow: 4px 4px 0 var(--ink); }
+.card.skipped { background: #f1ebde; color: var(--muted); box-shadow: none; border-style: dashed; }
+.muted-panel { background: #f7f2e6; box-shadow: none; border-style: dashed; }
+.term-title { font-size: 1.1rem; margin: 1rem 0 0; }
+.tripwires { display: grid; gap: 0.8rem; margin-top: 0.8rem; }
+.tripwire { border: 2px solid var(--ink); border-radius: 4px; padding: 0.7rem 0.9rem; background: #fff; }
+.tripwire p { margin: 0.3rem 0 0.6rem; line-height: 2.2; }
+select { font: inherit; font-weight: 600; padding: 0.2rem 0.4rem; border: 2px solid var(--ink); border-radius: 4px; background: var(--sky); }
+select:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+ul.spill { list-style: none; padding: 0; margin: 0.4rem 0; }
+ul.spill li { font-family: var(--mono); font-size: 0.78rem; background: #fff1f2; border-left: 4px solid var(--red); padding: 0.3rem 0.6rem; margin-top: 0.3rem; }
+.heard { padding: 0.45rem 0; border-bottom: 1px dashed #c9bfae; }
+.heard .who { font-weight: 800; font-size: 0.85rem; }
+.heard .said { font-size: 0.82rem; }
+.avatar.unknown { background: #e7e2d8; color: var(--muted); border-style: dashed; }
+.bubble.unknown { background: #f4f1ea; color: var(--muted); border-style: dashed; box-shadow: none; }
+.event.echo { background: #f5f3ff; }
+.event.echo .sfx { background: var(--purple); }
+.event.suspension { background: #fff1f2; }
+.event.tripwire { background: #fffbea; }
+.event.tripwire .sfx { background: var(--ink); }
+
+/* Amani's panel. Minimal muted look for now; Phase 4 adds the full quiet style tokens. */
+.amani { background: #f3f3f1; color: #2b2b2b; border: 1px solid #8a8a86; box-shadow: none; border-radius: 2px; }
+.amani.strip { padding: 0.5rem 0.9rem; }
+.amani.strip .amani-scene { display: none; }
+.amani-head { font-family: var(--mono); font-size: 0.75rem; color: #555; letter-spacing: 0.04em; }
+.amani-caption { margin: 0.35rem 0 0; font-size: 0.95rem; }
+.amani.strip .amani-caption { font-size: 0.85rem; }
+.amani-scene { margin: 0.3rem 0 0; font-size: 0.8rem; color: #555; font-style: italic; }
+.amani-reveal { margin: 0.35rem 0 0; font-size: 0.85rem; border-left: 3px solid #8a8a86; padding-left: 0.6rem; }
+
 /* ---------- Modal ---------- */
 dialog {
   border: var(--line); border-radius: 6px; box-shadow: 8px 8px 0 var(--ink); padding: 1.5rem; max-width: 560px; width: calc(100% - 2rem);

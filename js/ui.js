@@ -5,7 +5,7 @@
   const E = TH.engine;
   const C = D.COPY;
   const KEY = 'threshold-sim-v2';
-  const STATE_VERSION = 2;
+  const STATE_VERSION = 3;
 
   const $ = (s) => document.querySelector(s);
   const main = $('#main');
@@ -22,10 +22,12 @@
   };
   const pct = (x) => `${Math.round(x * 100)}%`;
   const signed = (n, f = (v) => Math.round(v)) => (n >= 0 ? `+${f(n)}` : `−${f(-n)}`);
+  const fill = (tpl, vars) => tpl.replace(/\{(\w+)\}/g, (_, k) => (k in vars ? vars[k] : `{${k}}`));
   const concern = (id) => D.CONCERNS.find((c) => c.id === id);
-  const topConcern = (res) => Object.keys(res).reduce((a, b) => (res[b] > res[a] ? b : a));
   const tone = (v, good = 65, mid = 40) => (v >= good ? 'good' : v >= mid ? 'mid' : 'bad');
   const GRADES = C.grades;
+  const GROUPS = D.LISTEN.groups;
+  const METER_NAMES = C.rollout.meters;
 
   const PHASES = [['000', 'Brief'], ['PH-I', 'Design'], ['PH-II', 'Oversight'], ['PH-III', 'Rollout'], ['PH-IV', 'Debrief']];
 
@@ -34,7 +36,7 @@
       v: STATE_VERSION,
       phase: 0,
       seed: (Date.now() ^ Math.floor(Math.random() * 1e9)) | 0,
-      design: { rollout: null, safeguards: [] },
+      design: E.emptyDesign(),
       pivots: E.emptyPivots(),
       run: null,
       player: '',
@@ -59,6 +61,9 @@
   let state = load() || fresh();
   let refCache = null;
 
+  const listened = (g) => state.design.listened.includes(g);
+  const welfareVisible = () => (state.run ? state.run.welfareRevealed : listened('reviewers'));
+
   // ---------- shared fragments ----------
 
   function chips(o, { costMult = 1, showCost = true } = {}) {
@@ -77,7 +82,7 @@
     if (o.regRelief) out.push(`<span class="chip green">Review pressure −${pct(1 - o.regRelief)}</span>`);
     if (o.delayRelief) out.push(`<span class="chip green">Review delay −${pct(1 - o.delayRelief)}</span>`);
     if (o.flag === 'league') out.push('<span class="chip blue">Heroes on call</span>');
-    if (o.flag === 'lobbied') out.push('<span class="chip red">Scandal risk</span>');
+    if (o.echo) out.push('<span class="chip red">Scandal risk</span>');
     return out.join('');
   }
 
@@ -97,77 +102,54 @@
     return reg < 0.35 ? 'Light' : reg < 0.75 ? 'Moderate' : 'Strict';
   }
 
-  function residualNow() {
-    const mods = state.run ? state.run.mods : {};
-    return E.derive(state.design, state.pivots, mods);
+  function deriveNow() {
+    return state.run ? E.derive({ ...state.design, contract: state.run.contract }, state.pivots, state.run.mods) : E.derive(state.design, state.pivots);
+  }
+
+  function noteList(notes) {
+    if (!notes || !notes.length) return '';
+    const R = C.rollout;
+    return `<ul class="spill">${notes.map((n) => `<li>${fill(n.hidden ? R.spillHidden : R.spill, { from: METER_NAMES[n.from], to: METER_NAMES[n.to], amount: n.amount })}</li>`).join('')}</ul>`;
   }
 
   // ---------- stakeholders ----------
 
   function stakeholders(d, run) {
-    const res = d.residual;
-    const top = concern(topConcern(res)).label.toLowerCase();
-    const flags = run ? run.flags : d.flags;
+    const S = C.stakeholders;
+    const top = concern(d.worst).label.toLowerCase();
+    const pickLine = (set, mood, vars = {}) => [mood, fill(set[mood], { top, ...vars })];
     const lines = {};
 
     const trust = run ? run.trust : d.trustStart;
-    lines.public = trust >= 65
-      ? ['good', `Readers are excited, and watching how you handle ${top}.`]
-      : trust >= 40
-        ? ['mid', `The public is split. Biggest worry on the letters page: ${top}.`]
-        : ['bad', `Front page: "WHO ASKED FOR THIS?" Readers fear ${top} most.`];
+    lines.public = pickLine(S.public, tone(trust, 65, 40));
+
+    lines.regulators = run
+      ? pickLine(S.regulators, tone(run.legitimacy, 65, 40))
+      : pickLine(S.regulatorsReview, d.pressure < 0.2 ? 'good' : d.pressure < 0.35 ? 'mid' : 'bad');
+
+    const blamed = run && E.hasFlag(run, 'blamed_valor');
+    lines.heroes = blamed ? ['bad', S.heroes.blamed]
+      : (run ? E.hasFlag(run, 'league') : state.pivots.chosen.includes('league')) ? ['good', S.heroes.league]
+        : pickLine(S.heroes, d.residual.misuse < 0.3 ? 'good' : d.residual.misuse < 0.55 ? 'mid' : 'bad');
 
     if (run) {
-      lines.regulators = run.legitimacy >= 65
-        ? ['good', 'Confident in your oversight. Renewals are routine.']
-        : run.legitimacy >= 40
-          ? ['mid', 'Monitoring you closely. One more incident and the hearings start.']
-          : ['bad', 'Drafting emergency restrictions on SENTINEL.'];
-    } else {
-      lines.regulators = d.pressure < 0.2
-        ? ['good', 'Review looks routine. Paperwork, not politics.']
-        : d.pressure < 0.35
-          ? ['mid', `Reviewers have questions about ${top}. Expect some delay.`]
-          : ['bad', `Formal objection filed over ${top}. Delays and fines are coming unless you act.`];
-    }
-
-    lines.heroes = flags.league
-      ? ['good', 'Partnered. Nightwire is on call if anything goes wrong.']
-      : res.misuse < 0.3
-        ? ['good', 'Impressed by your security work. "Hard to hack is hard to misuse."']
-        : res.misuse < 0.55
-          ? ['mid', 'Worried SENTINEL becomes the next villain\'s weapon.']
-          : ['bad', 'Captain Valor: "If this gets hijacked, people die. Fix it, or we oppose you."'];
-
-    if (run) {
-      lines.investors = run.cash < 0
-        ? ['bad', 'Burning cash. The board is discussing your replacement.']
-        : run.lastNet <= 0
-          ? ['mid', 'Still losing money every year. Patience is thinning.']
-          : ['good', `Operating profit of ${money(run.lastNet)} last year. Keep it up.`];
+      lines.investors = pickLine(S.investors, run.patience >= 50 && run.lastNet > 0 ? 'good' : run.patience >= 25 ? 'mid' : 'bad', { money: money(run.lastNet) });
     } else {
       const months = d.baseDelay + d.regDelay;
-      lines.investors = d.overBudget > 0
-        ? ['bad', `You're ${money(d.overBudget)} over budget. Covering it means diluting the board's stake.`]
-        : months > 30
-          ? ['mid', `${months} months to first revenue? The board is getting restless.`]
-          : ['good', 'Bullish. "Ship it."'];
+      lines.investors = pickLine(S.investorsPlan, d.overBudget > 0 ? 'bad' : months > 30 ? 'mid' : 'good', { months });
     }
 
-    const legit = run ? run.legitimacy : d.legitimacyStart;
-    lines.communities = legit >= 65
-      ? ['good', 'Residents feel heard and are seeing real benefits.']
-      : legit >= 45
-        ? ['mid', 'Residents ask who decided this, and who checks it.']
-        : ['bad', 'Organizing protests. "Nobody asked the people who live with this."'];
+    lines.communities = pickLine(S.communities, tone(run ? run.legitimacy : d.legitimacyStart, 65, 45));
+    lines.rivals = pickLine(S.rivals, d.residual.misuse < 0.3 ? 'good' : d.residual.misuse < 0.55 ? 'mid' : 'bad');
+    lines.reviewers = pickLine(S.reviewers, tone(run ? run.welfare : d.welfareStart, 60, 40));
 
-    lines.rivals = res.misuse < 0.3
-      ? ['good', 'Threat level LOW. Your systems look too hard to crack.']
-      : res.misuse < 0.55
-        ? ['mid', 'Threat level ELEVATED. The Syndicate is probing your defenses.']
-        : ['bad', 'Threat level SEVERE. The Syndicate has a plan, and it involves SENTINEL.'];
-
-    return D.STAKEHOLDERS.map((s) => ({ ...s, mood: lines[s.id][0], line: lines[s.id][1] }));
+    return D.STAKEHOLDERS.map((s) => {
+      const group = Object.entries(GROUPS).find(([, g]) => g.stakeholder === s.id);
+      // Phase II: groups you skipped stay vague. Phase III: the reviewers stay vague until revealed.
+      const vague = group && ((!run && !listened(group[0])) || (run && s.id === 'reviewers' && !run.welfareRevealed));
+      if (vague) return { ...s, mood: 'unknown', line: group[1].vague };
+      return { ...s, mood: lines[s.id][0], line: lines[s.id][1] };
+    });
   }
 
   // ---------- views ----------
@@ -188,7 +170,7 @@
       </section>
       <section class="panel">
         <h3>How you're graded</h3>
-        <ul class="tight small">${Object.values(GRADES).map((g) => `<li><b>${g.name}:</b> ${g.desc}</li>`).join('')}</ul>
+        <ul class="tight small">${Object.values(GRADES).filter((g) => !g.hidden).map((g) => `<li><b>${g.name}:</b> ${g.desc}</li>`).join('')}</ul>
         <p class="small muted" style="margin-top:.6rem">${b.gradedNote}</p>
       </section>
       <div class="actions">
@@ -197,14 +179,58 @@
       </div>`;
   }
 
-  function choiceCard(group, id, selected, body) {
-    return `<button type="button" class="card ${selected ? 'selected' : ''}" data-action="pick" data-group="${group}" data-id="${id}" aria-pressed="${selected}">${body}</button>`;
+  function choiceCard(action, attrs, selected, body) {
+    const data = Object.entries(attrs).map(([k, v]) => `data-${k}="${v}"`).join(' ');
+    return `<button type="button" class="card ${selected ? 'selected' : ''}" data-action="${action}" ${data} aria-pressed="${selected}">${body}</button>`;
+  }
+
+  function viewListen() {
+    const dz = state.design;
+    const c = C.design;
+    const n = dz.listened.length;
+    const cards = Object.entries(GROUPS).map(([id, g]) => {
+      if (dz.listenLocked) {
+        const heard = dz.listened.includes(id);
+        return `<div class="card static ${heard ? 'selected' : 'skipped'}"><span class="title">${g.name}</span>
+          <span class="desc">${heard ? g.heard : 'You did not meet them.'}</span></div>`;
+      }
+      const on = dz.listened.includes(id);
+      return choiceCard('listen', { id }, on, `<span class="title">${g.name}</span><span class="desc">${g.meeting}</span>`);
+    }).join('');
+    const footer = dz.listenLocked
+      ? ''
+      : `<div class="actions"><span class="mono small" aria-live="polite">${n} of ${D.LISTEN.slots} meetings chosen</span>
+          <button class="btn blue small" data-action="hold-meetings" type="button" ${n === D.LISTEN.slots ? '' : 'disabled'}>${c.listenButton}</button></div>`;
+    return `<section class="panel">${stepHead(1, c.listen[0], c.listen[1])}<div class="cards">${cards}</div>${footer}</section>`;
+  }
+
+  function tripwireRow(tw, i) {
+    const T = D.TRIPWIRES;
+    const metrics = Object.entries(T.metrics).filter(([, m]) => !m.requires || listened(m.requires));
+    const m = T.metrics[tw.metric];
+    const sel = (field, label, opts) => `<select data-tw="${i}" data-field="${field}" id="tw-${i}-${field}" aria-label="Tripwire ${i + 1}: ${label}">
+      ${opts.map(([v, text]) => `<option value="${v}" ${String(tw[field]) === String(v) ? 'selected' : ''}>${text}</option>`).join('')}</select>`;
+    return `<div class="tripwire"><span class="mono small">Rule ${i + 1}</span>
+      <p>If ${sel('metric', 'measure', metrics.map(([id, x]) => [id, x.name]))}
+        ${sel('dir', 'direction', Object.entries(m.dirs))}
+        ${sel('value', 'value', m.values.map((v) => [v, v]))},
+        we will ${sel('action', 'action', Object.entries(T.actions).map(([id, a]) => [id, a.name]))}.</p>
+      <button type="button" class="btn ghost small" data-action="tw-remove" data-tw="${i}">Remove rule ${i + 1}</button></div>`;
   }
 
   function viewDesign() {
     const dz = state.design;
     const c = C.design;
-    const rolloutCards = Object.entries(D.ROLLOUT).map(([id, r]) => choiceCard('rollout', id, dz.rollout === id, `
+    const intro = `
+      <section class="panel">
+        <span class="kicker">PH-I · DESIGN</span>
+        <h2>${c.title}</h2>
+        <p class="lede">${D.TECH.blurb}</p>
+        <p>${c.lede}</p>
+      </section>`;
+    if (!dz.listenLocked) return intro + viewListen() + `<section class="panel muted-panel"><p class="muted">${c.listenWait}</p></section>`;
+
+    const rolloutCards = Object.entries(D.ROLLOUT).map(([id, r]) => choiceCard('pick-rollout', { id }, dz.rollout === id, `
       <span class="title">${r.name}</span><span class="desc">${r.blurb}</span>
       <span class="meta"><span class="chip">${r.delay} mo to launch</span><span class="chip ${r.riskMult > 1 ? 'red' : 'green'}">Risk ×${r.riskMult}</span></span>`)).join('');
 
@@ -214,22 +240,41 @@
         <span class="title">${s.name}</span><span class="desc">${s.blurb}</span><span class="meta">${chips(s)}</span></button>`;
     }).join('');
 
-    return `
-      <section class="panel">
-        <span class="kicker">PH-I · DESIGN</span>
-        <h2>${c.title}</h2>
-        <p class="lede">${D.TECH.blurb}</p>
-        <p>${c.lede}</p>
-      </section>
-      <section class="panel">${stepHead(1, c.rollout[0], c.rollout[1])}<div class="cards">${rolloutCards}</div></section>
-      <section class="panel">${stepHead(2, c.safeguards[0], c.safeguards[1])}<div class="cards">${sgCards}</div></section>
+    const contract = Object.entries(D.CONTRACT).map(([term, t]) => `
+      <h4 class="term-title">${t.title}</h4>
+      <div class="cards">${Object.entries(t.options).map(([id, o]) => choiceCard('pick-term', { term, id }, dz.contract[term] === id, `
+        <span class="title">${o.name}</span><span class="desc">${o.blurb}</span>`)).join('')}</div>`).join('');
+
+    const tws = dz.tripwires.map(tripwireRow).join('');
+    const addTw = dz.tripwires.length < D.TRIPWIRES.max ? '<button type="button" class="btn blue small" data-action="tw-add">Add a rule</button>' : '';
+
+    return `${intro}${viewListen()}
+      <section class="panel">${stepHead(2, c.rollout[0], c.rollout[1])}<div class="cards">${rolloutCards}</div></section>
+      <section class="panel">${stepHead(3, c.safeguards[0], c.safeguards[1])}<div class="cards">${sgCards}</div></section>
+      <section class="panel">${stepHead(4, c.contract[0], c.contract[1])}${contract}</section>
+      <section class="panel">${stepHead(5, c.tripwires[0], c.tripwires[1])}<div class="tripwires">${tws}</div><div class="actions">${addTw}</div></section>
       <div class="actions"><button class="btn red" data-action="lock" type="button">Lock in design →</button></div>`;
+  }
+
+  function contractPanel(d) {
+    const ct = state.design.contract;
+    const names = Object.entries(D.CONTRACT).map(([k, t]) => t.options[ct[k]].name).join(' · ');
+    return `<section class="panel">
+      <h3>${D.CONTRACTOR.name} contract · revealed</h3>
+      <p>${names}</p>
+      <div class="stats">
+        <div class="stat"><div class="label">Cost per year</div><div class="value">${money(d.contractAnnual)}</div></div>
+        <div class="stat"><div class="label">Added to launch</div><div class="value">${d.capMonths} mo</div></div>
+        ${d.contractSetup ? `<div class="stat"><div class="label">Setup cost</div><div class="value">${money(d.contractSetup)}</div></div>` : ''}
+        ${listened('reviewers') ? `<div class="stat"><div class="label">Reviewer Welfare</div><div class="value">${Math.round(d.welfareStart)}</div>${bar(d.welfareStart, 100, tone(d.welfareStart, 60, 40))}</div>` : ''}
+      </div>
+    </section>`;
   }
 
   function viewOversight() {
     const d = E.derive(state.design, state.pivots);
     const dz = state.design;
-    const top = concern(topConcern(d.residual)).label;
+    const top = concern(d.worst).label;
     const bubbles = stakeholders(d, null).map((s) => `
       <div class="bubble ${s.mood}"><div class="who">${s.name}</div><div class="role">${s.role}</div><p style="margin:.4rem 0 0">${s.line}</p></div>`).join('');
 
@@ -254,9 +299,13 @@
         <p class="lede">Your commitments are locked: <b>${d.t.name}</b> · ${d.city.name} · ${d.lic.name} · ${d.ro.name}. Now everyone with a stake in SENTINEL has something to say.</p>
       </section>
       <section class="panel"><h3>Stakeholder reactions</h3><div class="bubbles">${bubbles}</div></section>
+      ${contractPanel(d)}
+      <section class="panel"><h3>Your tripwires</h3>
+        <ul class="tight">${dz.tripwires.map((tw) => `<li>${E.tripwireRule(tw)}.</li>`).join('')}</ul>
+        <p class="small muted">If a rule fires, you will decide whether to keep your promise.</p></section>
       <section class="panel sky">
         <h3>Regulatory review · ${d.city.name}</h3>
-        <p>Oversight here is <b>${oversightLabel(d.city.reg).toLowerCase()}</b>. Reviewers focus hardest on your worst open risk: <b>${top}</b> (${pct(d.residual[topConcern(d.residual)])} residual).</p>
+        <p>Oversight here is <b>${oversightLabel(d.city.reg).toLowerCase()}</b>. Reviewers focus hardest on your worst open risk: <b>${top}</b> (${E.riskLabel(d.residual[d.worst]).toLowerCase()}).</p>
         <div class="stats">
           <div class="stat"><div class="label">Review pressure</div><div class="value">${level}</div>${bar(d.pressure, 0.7, d.pressure < 0.2 ? 'good' : d.pressure < 0.35 ? 'mid' : 'bad')}</div>
           <div class="stat"><div class="label">Projected review delay</div><div class="value">${d.regDelay} mo</div></div>
@@ -277,69 +326,108 @@
       ['Trust', dl.trust],
       ['Legitimacy', dl.legitimacy],
       ['Public safety', dl.safety],
+      ...(welfareVisible() ? [['Reviewer Welfare', dl.welfare]] : []),
+      ['Investor patience', dl.patience],
     ].filter(([, v]) => Math.abs(v) >= 0.5);
     if (!items.length) return '<span class="chip">No immediate change</span>';
     return items.map(([k, v, f]) => `<span class="chip ${v > 0 ? 'green' : 'red'}">${k} ${f ? (v > 0 ? '+' : '') + f(v) : signed(v)}</span>`).join(' ');
+  }
+
+  function amaniState(run) {
+    const T = D.AMANI.thresholds;
+    if (E.hasFlag(run, 'amani_gone')) return 'gone';
+    if (run.welfare >= T.steady) return 'steady';
+    if (run.welfare >= T.tired) return 'tired';
+    if (run.welfare >= T.struggling) return 'struggling';
+    return 'gone';
+  }
+
+  function amaniPanel(run) {
+    const A = D.AMANI;
+    const st = amaniState(run);
+    const s = A.states[st];
+    const time = A.times[(run.year - 1) % A.times.length];
+    const open = listened('reviewers') || run.welfareRevealed;
+    return `<section class="panel amani ${open ? 'open' : 'strip'}" aria-label="${D.CONTRACTOR.city}">
+      <div class="amani-head">${D.CONTRACTOR.city}, ${time}</div>
+      ${run.yearInfo.revealed ? `<p class="amani-reveal">${A.reveal}</p>` : ''}
+      <p class="amani-caption">${st === 'gone' ? s.caption : `${A.name}: "${s.caption}"`}</p>
+      <p class="amani-scene">${s.scene}</p>
+    </section>`;
   }
 
   function viewRollout() {
     const run = state.run;
     const cur = run.current;
     const ev = E.eventFor(state, cur);
-    const d = E.derive(state.design, state.pivots);
+    const d = deriveNow();
+    const yi = run.yearInfo;
+    const R = C.rollout;
     const years = Array.from({ length: D.YEARS }, (_, i) => {
       const y = i + 1;
-      const cls = y < run.year || (y === run.year && cur.resolved) ? 'done' : y === run.year ? 'now' : '';
+      const done = y < run.year || (y === run.year && cur.resolved && E.nextStep(run) !== 'continue');
+      const cls = done ? 'done' : y === run.year ? 'now' : '';
       return `<div class="y ${cls}" aria-label="Year ${y}">Y${y}</div>`;
     }).join('');
 
-    const status = cur.active === 0
+    const status = yi.active === 0
       ? `Pre-launch: still in trials and review. Launch is scheduled for month ${run.delay}.`
-      : cur.active < 1 ? `Launch year: ${d.t.name} goes live in month ${run.delay}.` : `${d.t.name} is operating at ${pct(run.adoption)} of its addressable market.`;
+      : yi.active < 1 ? `Launch year: ${d.t.name} goes live in month ${run.delay}.` : `${d.t.name} is operating at ${pct(run.adoption)} of its addressable market.`;
 
-    const kindLabel = cur.kind === 'incident' ? `INCIDENT · ${concern(cur.concern).label.toUpperCase()}` : cur.kind === 'scandal' ? 'SCANDAL' : 'DILEMMA';
-    const fallout = cur.fallout
-      ? `<div class="fallout">IMMEDIATE FALLOUT → Trust ${signed(-cur.fallout.trust)} · Legitimacy ${signed(-cur.fallout.legitimacy)} · Cash −${money(cur.fallout.cash)} · Public safety ${signed(-cur.fallout.safety)}</div>`
-      : '';
+    const kindLabel = cur.kind === 'incident' ? `${R.kinds.incident} · ${concern(cur.concern).label.toUpperCase()}` : R.kinds[cur.kind];
+    let fallout = '';
+    if (cur.fallout && cur.kind === 'suspension') {
+      fallout = `<div class="fallout">SENTINEL GROUNDED → Revenue lost this year ${money(cur.fallout.lost)} · Investor patience ${signed(cur.fallout.patience)}</div>`;
+    } else if (cur.fallout) {
+      fallout = `<div class="fallout">IMMEDIATE FALLOUT → Trust ${signed(-cur.fallout.trust)} · Legitimacy ${signed(-cur.fallout.legitimacy)} · Cash −${money(cur.fallout.cash)} · Public safety ${signed(-cur.fallout.safety)}</div>`;
+    }
 
     let body;
     if (!cur.resolved) {
-      body = `<p class="small mono"><b>What do you do?</b></p><div class="options">${ev.options.map((o, i) => {
+      body = `${noteList(cur.notes)}<p class="small mono"><b>What do you do?</b></p><div class="options">${ev.options.map((o, i) => {
         const av = E.optionAvailable(state, o);
         return `<button type="button" class="option" data-action="choose" data-idx="${i}" ${av.ok ? '' : 'disabled'}>
-          <span class="letter">${'ABC'[i]}</span><span>${esc(o.label)}${av.ok ? '' : `<span class="why">${esc(av.why)}</span>`}</span></button>`;
+          <span class="letter" aria-hidden="true">${'ABC'[i]}</span><span>${esc(o.label)}${av.ok ? '' : `<span class="why">${esc(av.why)}</span>`}</span></button>`;
       }).join('')}</div>`;
     } else {
       const o = ev.options[cur.choice];
-      const last = run.year >= D.YEARS;
-      body = `<div class="outcome"><p class="small mono"><b>You chose:</b> ${esc(o.label)}</p><p>${esc(o.outcome)}</p><div class="meta">${deltaChips(cur.deltas)}</div></div>
-        <div class="actions">${last
-          ? '<button class="btn red" data-action="to-debrief" type="button">Go to debrief →</button>'
-          : `<button class="btn red" data-action="next-year" type="button">Advance to year ${run.year + 1} →</button>`}</div>`;
+      const step = E.nextStep(run);
+      const next = {
+        continue: '<button class="btn red" data-action="continue" type="button">Continue →</button>',
+        year: `<button class="btn red" data-action="next-year" type="button">Advance to year ${run.year + 1} →</button>`,
+        debrief: '<button class="btn red" data-action="to-debrief" type="button">Go to debrief →</button>',
+      }[step];
+      body = `<div class="outcome"><p class="small mono"><b>You chose:</b> ${esc(o.label)}</p><p>${esc(o.outcome)}</p><div class="meta">${deltaChips(cur.deltas)}</div>${noteList(cur.notes)}</div>
+        ${run.ended ? `<p class="warn">${R.defunded}</p>` : ''}
+        <div class="actions">${next}</div>`;
     }
 
+    const showWelfare = run.welfareRevealed;
     const rows = run.ledger.map((r) => `<tr><td>Y${r.year}</td><td>${esc(r.event)}<br><span class="muted">${esc(r.choice)}</span></td>
-      <td>${money(r.revenue)}</td><td>${money(r.cash)}</td><td>${r.reach.toFixed(1)}M</td><td>${Math.round(r.safety)}</td><td>${Math.round(r.trust)}</td><td>${Math.round(r.legitimacy)}</td></tr>`).join('');
+      <td>${money(r.cash)}</td><td>${Math.round(r.safety)}</td>${showWelfare ? `<td>${Math.round(r.welfare)}</td>` : ''}<td>${Math.round(r.trust)}</td><td>${Math.round(r.legitimacy)}</td><td>${Math.round(r.patience)}</td></tr>`).join('');
 
     return `
       <section class="panel">
         <span class="kicker">PH-III · ROLLOUT</span>
         <h2>Year ${run.year} of ${D.YEARS}</h2>
         <div class="years">${years}</div>
-        <p class="mono small">${status} Revenue this year: <b>${money(cur.revenue)}</b> · Operating costs: <b>${money(cur.opex)}</b></p>
+        <p class="mono small">${status} Revenue this year: <b>${money(yi.revenue)}</b> · Operating costs: <b>${money(yi.opex)}</b></p>
+        ${yi.stalled ? `<p class="warn small">${R.stalled}</p>` : ''}
+        ${noteList(yi.notes)}
       </section>
       <section class="panel event ${cur.kind}" id="event">
         <div class="sfx" aria-hidden="true">${ev.sfx}</div>
         <span class="kicker">${kindLabel}</span>
         <h3>${ev.title}</h3>
-        <p class="lede">${ev.text}</p>
+        <p class="lede">${esc(ev.text)}</p>
         ${fallout}
         ${body}
       </section>
+      ${amaniPanel(run)}
       <section class="panel">
         <h3>Operations ledger</h3>
-        ${rows ? `<div class="table-wrap"><table class="ledger"><thead><tr><th>Year</th><th>Event / decision</th><th>Revenue</th><th>Cash</th><th>Reach</th><th>Safety</th><th>Trust</th><th>Legit.</th></tr></thead><tbody>${rows}</tbody></table></div>`
-          : '<p class="muted">The ledger fills in as each year closes.</p>'}
+        ${rows ? `<div class="table-wrap"><table class="ledger"><thead><tr><th>Year</th><th>Event / decision</th><th>Cash</th><th>Safety</th>${showWelfare ? '<th>Welfare</th>' : ''}<th>Trust</th><th>Legit.</th><th>Patience</th></tr></thead><tbody>${rows}</tbody></table></div>`
+          : '<p class="muted">The ledger fills in as each decision closes.</p>'}
       </section>`;
   }
 
@@ -348,25 +436,38 @@
   }
 
   function results() {
-    const d = E.derive(state.design, state.pivots);
+    E.finishRun(state);
+    const d = E.derive({ ...state.design, contract: state.run.contract }, state.pivots);
     return { d, g: E.grade(state.run, d) };
+  }
+
+  function tripwireOutcome(tw) {
+    if (tw.fired == null) return 'Never fired.';
+    if (tw.outcome === 'kept') return `Fired in Year ${tw.fired}. You kept your promise.`;
+    if (tw.outcome === 'broken') return `Fired in Year ${tw.fired}. You broke your promise.`;
+    return `Fired in Year ${tw.fired}. The game ended before you decided.`;
   }
 
   function viewDebrief() {
     const run = state.run;
     const { d, g } = results();
+    const B = C.debrief;
     const weakest = [...g.dims].sort((a, b) => a.score - b.score).slice(0, 2);
     const tiles = g.dims.map((x) => `
-      <div class="grade"><div class="letter ${x.letter[0]}">${x.letter}</div><div class="dim">${GRADES[x.id].name}</div><div class="why">${GRADES[x.id].desc} <b>${x.score}/100</b></div></div>`).join('');
+      <div class="grade"><div class="letter ${x.letter[0]}">${x.letter}</div><div class="dim">${GRADES[x.id].name}${GRADES[x.id].hidden ? ` <span class="chip">${B.hiddenGrade}</span>` : ''}</div><div class="why">${GRADES[x.id].desc} <b>${x.score}/100</b></div></div>`).join('');
 
     const moments = run.ledger.map((r) => `<li><b>Year ${r.year}: ${esc(r.event)}.</b> You chose: <i>${esc(r.choice)}</i>. ${esc(r.outcome)}</li>`).join('');
     const lessons = [...D.LESSONS.sentinel, ...D.LESSONS.frameworks]
       .map((l) => `<div class="lesson"><h4>${l.title}</h4><p>${l.text}</p></div>`).join('');
+    const epilogue = run.epilogue.length ? `
+      <section class="panel"><h3>${B.epilogueTitle}</h3><p class="muted small">${B.epilogueIntro}</p>
+        <ol class="moments">${run.epilogue.map((e) => `<li>${e.text} <span class="chip red">Trust ${signed(D.EPILOGUE_HIT.trust)}</span> <span class="chip red">Legitimacy ${signed(D.EPILOGUE_HIT.legitimacy)}</span>${noteList(e.notes)}</li>`).join('')}</ol></section>` : '';
 
     return `
       <section class="panel yellow">
         <span class="kicker">PH-IV · DEBRIEF</span>
-        <h2>Five years later…</h2>
+        <h2>${run.ended ? 'It ended early…' : 'Five years later…'}</h2>
+        ${run.ended ? `<p class="warn">${fill(B.defunded, { year: run.year })}</p>` : ''}
         <div class="gpa"><div class="score">${g.gpa.toFixed(2)}</div><div><p class="lede" style="margin:0"><b>Composite GPA.</b> ${verdict(g.gpa)}</p>
           <p class="small muted" style="margin:0">${d.t.name} · ${d.city.name} · ${d.ro.name}</p></div></div>
       </section>
@@ -375,12 +476,17 @@
           <div class="stat"><div class="label">5-year profit / loss</div><div class="value">${money(g.net5)}</div></div>
           <div class="stat"><div class="label">Business value (est.)</div><div class="value">${money(g.terminal)}</div></div>
           <div class="stat"><div class="label">Reach</div><div class="value">${run.reach.toFixed(1)}M</div><div class="small muted">${d.t.reachLabel.replace(/^M /, '')}</div></div>
-          <div class="stat"><div class="label">Crises faced</div><div class="value">${run.incidents}</div></div>
+          <div class="stat"><div class="label">Crises faced</div><div class="value">${run.crises}</div></div>
+          <div class="stat"><div class="label">Investor patience</div><div class="value">${Math.round(run.patience)}</div></div>
+          <div class="stat"><div class="label">Suspensions</div><div class="value">${run.suspensions.length}</div></div>
           <div class="stat"><div class="label">Review delay</div><div class="value">${d.regDelay} mo</div></div>
           <div class="stat"><div class="label">Fines</div><div class="value">${money(d.fine)}</div></div>
         </div>
       </section>
+      ${epilogue}
       <section class="panel sky"><h3>Where to look first</h3>${weakest.map((x) => `<p><b>${GRADES[x.id].name} (${x.letter}).</b> ${GRADES[x.id].tip}</p>`).join('')}</section>
+      <section class="panel"><h3>Your tripwires</h3>
+        <ul class="tight">${run.tripwires.map((tw) => `<li><b>${E.tripwireRule(tw)}.</b> ${tripwireOutcome(tw)}</li>`).join('')}</ul></section>
       <section class="panel" id="ref"><h3>Reference path</h3><p class="muted">Testing every Phase I combination for ${d.t.name}…</p></section>
       <section class="panel"><h3>Your pivotal moments</h3><ol class="moments">${moments}</ol></section>
       <section class="panel"><h3>Real-world parallels</h3><div class="lessons">${lessons}</div></section>
@@ -399,6 +505,8 @@
       </section>`;
   }
 
+  const contractNames = (ct) => Object.entries(D.CONTRACT).map(([k, t]) => t.options[ct[k]].name).join(', ');
+
   // Reference path: removed in v2 Phase 5.
   function fillReference() {
     const el = document.getElementById('ref');
@@ -410,11 +518,12 @@
     const rows = [
       ['Rollout speed', d.ro.name, D.ROLLOUT[rd.rollout].name],
       ['Safeguards', names(E.safeguardIds(state.design, state.pivots)), names(rd.safeguards)],
+      ['Reviewer contract', contractNames(state.run.contract), contractNames(rd.contract)],
       ['Grades', g.dims.map((x) => x.letter).join(' · '), ref.grades.dims.map((x) => x.letter).join(' · ')],
       ['GPA', g.gpa.toFixed(2), ref.grades.gpa.toFixed(2)],
     ];
     el.innerHTML = `<h3>Reference path</h3>
-      <p class="small">We ran every Phase I combination for ${d.t.name} (${ref.count} designs) through the model with average luck and no pivots. This is the best-balanced design it found. It is a benchmark, not the "right answer". Notice that even the best design leaves some grades below A.</p>
+      <p class="small">We ran every Phase I combination for ${d.t.name} (${ref.count.toLocaleString()} designs) through the model with average luck, no pivots and no tripwires. This is the best-balanced design it found. It is a benchmark, not the "right answer". Notice that even the best design leaves some grades below A.</p>
       <div class="table-wrap"><table class="compare"><thead><tr><th></th><th>Your path</th><th>Reference</th></tr></thead><tbody>
       ${rows.map(([k, a, b]) => `<tr><th scope="row">${k}</th><td class="${a !== b ? 'diff' : ''}">${a}</td><td>${b}</td></tr>`).join('')}
       </tbody></table></div>`;
@@ -422,60 +531,74 @@
 
   // ---------- sidebar ----------
 
+  function heardPanel(d) {
+    const dz = state.design;
+    if (!dz.listenLocked) return `<div class="panel tight"><div class="side-title">What you heard</div><p class="small muted">Choose ${D.LISTEN.slots} meetings. What you hear will show up here.</p></div>`;
+    const insight = {
+      residents: () => `Privacy risk: <b>${E.riskLabel(d.residual.privacy)}</b>`,
+      league: () => `Misuse risk: <b>${E.riskLabel(d.residual.misuse)}</b>`,
+      regulators: () => `Review pressure: <b>${E.pressureLabel(d.pressure)}</b>. They will focus on ${concern(d.worst).label.toLowerCase()}.`,
+      investors: () => `Patience falls about ${-D.PATIENCE.preLaunch} points for every year before launch, and with every loss.`,
+      reviewers: () => `${D.CONTRACTOR.reviewers} reviewers label SENTINEL's footage. You will see their welfare from Phase II.`,
+      obsidian: () => (dz.safeguards.includes('redteam') ? 'Your red team will test the real attack paths.' : 'Red-team testing would block more attacks now.'),
+    };
+    const skipped = Object.keys(GROUPS).filter((g) => !dz.listened.includes(g)).map((g) => GROUPS[g].name);
+    return `<div class="panel tight"><div class="side-title">What you heard</div>
+      ${dz.listened.map((g) => `<div class="heard"><div class="who">${GROUPS[g].name}</div><div class="said">${insight[g]()}</div></div>`).join('')}
+      <p class="small muted">You did not hear from: ${skipped.join(', ')}.</p></div>`;
+  }
+
+  function stakeholderPanel(d, run) {
+    return `<div class="panel tight"><div class="side-title">Stakeholders</div>
+      ${stakeholders(d, run).map((s) => `
+        <div class="stake"><div class="avatar ${s.mood}">${s.initials}</div><div><div class="who">${s.name} <span>· ${s.role}</span></div><div class="said">${s.line}</div></div></div>`).join('')}
+    </div>`;
+  }
+
   function renderSidebar() {
     const dz = state.design;
     const t = D.TECH;
     if (state.phase === 0) {
-      side.innerHTML = `<div class="panel tight"><div class="side-title">Telemetry</div><p class="small muted">Your capital, timeline, risk profile and stakeholder mood will appear here as you make decisions.</p></div>`;
+      side.innerHTML = `<div class="panel tight"><div class="side-title">Telemetry</div><p class="small muted">Your capital, timeline and stakeholder mood will appear here as you make decisions.</p></div>`;
       return;
     }
     let html = '';
-    const d = state.phase >= 3 ? residualNow() : E.derive(dz, state.pivots);
+    const d = deriveNow();
 
-    if (state.phase <= 2) {
-      const capex = E.capexOf(dz, state.pivots);
-      const over = capex - D.BUDGET;
+    if (state.phase === 1) {
+      // Phase I hides projections: listening is how you learn (v2 2.1, 2.2).
+      const capex = E.capexOf(dz, state.pivots, { includeContract: false });
+      html += `<div class="panel tight"><div class="side-title">Telemetry</div>
+        ${metric('Capital committed', `${money(capex)} / ${money(D.BUDGET)}`, bar(capex, D.BUDGET, capex > D.BUDGET ? 'bad' : capex > D.BUDGET * 0.85 ? 'mid' : 'good') + '<span class="note">Contract costs, timelines and risks are revealed in Phase II.</span>')}
+      </div>${heardPanel(d)}`;
+    } else if (state.phase === 2) {
+      const over = d.capex - D.BUDGET;
       html += `<div class="panel tight"><div class="side-title">Telemetry <span class="small mono muted">· projected</span></div>
-        ${metric('Capital committed', `${money(capex)} / ${money(D.BUDGET)}`, bar(capex, D.BUDGET, over > 0 ? 'bad' : capex > D.BUDGET * 0.85 ? 'mid' : 'good') + (over > 0 ? `<span class="note warn">Over budget by ${money(over)}. The board will dilute your stake (Financial penalty).</span>` : ''))}
-        ${d ? metric('Time to launch', `${d.baseDelay + (state.phase === 2 ? d.regDelay : 0)} mo`, state.phase === 1 ? '<span class="note">Plus regulatory review, revealed in Phase II.</span>' : '<span class="note">Includes projected review delay.</span>') : ''}
-        ${d ? metric('Harm potential', `${d.harm}/100`, bar(d.harm, 100, d.harm < 30 ? 'good' : d.harm < 50 ? 'mid' : 'bad')) : ''}
-        ${d ? metric('Review pressure', E.pressureLabel(d.pressure)) : ''}
-        ${d ? metric('Revenue at scale', `${money(d.annualRev * d.potential)}/yr`) : ''}
-        ${d ? metric('Starting trust', Math.round(d.trustStart), bar(d.trustStart, 100, tone(d.trustStart))) : ''}
-        ${d ? metric('Starting legitimacy', Math.round(d.legitimacyStart), bar(d.legitimacyStart, 100, tone(d.legitimacyStart))) : ''}
-        ${!d ? '<p class="small muted">Choose a rollout speed to see full projections.</p>' : ''}
-      </div>`;
+        ${metric('Capital committed', `${money(d.capex)} / ${money(D.BUDGET)}`, bar(d.capex, D.BUDGET, over > 0 ? 'bad' : d.capex > D.BUDGET * 0.85 ? 'mid' : 'good') + (over > 0 ? `<span class="note warn">Over budget by ${money(over)}. The board will dilute your stake (Financial penalty).</span>` : ''))}
+        ${metric('Time to launch', `${d.baseDelay + d.regDelay} mo`, '<span class="note">Includes projected review delay.</span>')}
+        ${metric('Harm potential', `${d.harm}/100`, bar(d.harm, 100, d.harm < 30 ? 'good' : d.harm < 50 ? 'mid' : 'bad'))}
+        ${metric('Revenue at scale', `${money(d.annualRev * d.potential)}/yr`)}
+        ${metric('Contract cost', `${money(d.contractAnnual)}/yr`)}
+        ${metric('Starting trust', Math.round(d.trustStart), bar(d.trustStart, 100, tone(d.trustStart)))}
+        ${metric('Starting legitimacy', Math.round(d.legitimacyStart), bar(d.legitimacyStart, 100, tone(d.legitimacyStart)))}
+        ${welfareVisible() ? metric('Reviewer Welfare', Math.round(d.welfareStart), bar(d.welfareStart, 100, tone(d.welfareStart, 60, 40))) : ''}
+        ${metric('Investor patience', Math.round(d.patienceStart), bar(d.patienceStart, 100, tone(d.patienceStart, 50, 25)))}
+      </div>${stakeholderPanel(d, null)}`;
     } else {
       const run = state.run;
       html += `<div class="panel tight"><div class="side-title">Telemetry <span class="small mono muted">· year ${run.year}</span></div>
         ${metric('Cash on hand', money(run.cash), run.cash < 0 ? '<span class="note warn">Negative: you are borrowing against the company.</span>' : '')}
+        ${metric('Investor patience', Math.round(run.patience), bar(run.patience, 100, tone(run.patience, 50, 25)) + '<span class="note">Below 0, the board cuts your funding.</span>')}
         ${metric('Reach', `${run.reach.toFixed(1)}${t.reachLabel}`)}
         ${metric('Public safety', Math.round(run.safety), bar(run.safety, 100, tone(run.safety, 80, 60)))}
-        ${metric('Trust', Math.round(run.trust), bar(run.trust, 100, tone(run.trust)))}
-        ${metric('Legitimacy', Math.round(run.legitimacy), bar(run.legitimacy, 100, tone(run.legitimacy)))}
-        ${metric('Crises faced', run.incidents)}
-      </div>`;
-    }
-
-    // Risk profile: replaced by Listen First in Phase 2.
-    const inherent = d ? d.inherent : t.concerns;
-    html += `<div class="panel tight"><div class="side-title">Risk profile</div>
-      ${D.CONCERNS.map((c) => {
-        const inh = inherent[c.id];
-        const res = d ? d.residual[c.id] : inh;
-        const cls = res < 0.3 ? 'good' : res < 0.55 ? 'mid' : 'bad';
-        return `<div class="risk-row" title="${c.hint}"><span class="name">${c.label}</span>
-          <div class="bar ${cls}"><span class="ghost" style="width:${inh * 100}%"></span><span style="width:${res * 100}%"></span></div>
-          <span class="num">${pct(res)}</span></div>`;
-      }).join('')}
-      <div class="legend"><span><i style="background:var(--green)"></i>Residual risk</span><span><i style="background:#f5a3aa"></i>Removed by your choices</span></div>
-    </div>`;
-
-    if (state.phase >= 2 && d) {
-      html += `<div class="panel tight"><div class="side-title">Stakeholders</div>
-        ${stakeholders(d, state.phase >= 3 ? state.run : null).map((s) => `
-          <div class="stake"><div class="avatar ${s.mood}">${s.initials}</div><div><div class="who">${s.name} <span>· ${s.role}</span></div><div class="said">${s.line}</div></div></div>`).join('')}
-      </div>`;
+        ${run.welfareRevealed ? metric('Reviewer Welfare', Math.round(run.welfare), bar(run.welfare, 100, tone(run.welfare, 60, 40))) : ''}
+        ${metric('Trust', Math.round(run.trust), bar(run.trust, 100, tone(run.trust)) + `<span class="note">Below ${D.FLOORS.trustGrowth}, growth stops.</span>`)}
+        ${metric('Legitimacy', Math.round(run.legitimacy), bar(run.legitimacy, 100, tone(run.legitimacy)) + '<span class="note">At 0, SENTINEL is suspended.</span>')}
+        ${metric('Crises faced', run.crises)}
+      </div>
+      <div class="panel tight"><div class="side-title">Tripwires</div>
+        ${run.tripwires.map((tw) => `<div class="heard"><div class="said">${E.tripwireRule(tw)}.</div><div class="small mono">${tw.fired == null ? 'Armed' : tw.outcome ? `${tw.outcome === 'kept' ? 'Kept' : 'Broken'} in Year ${tw.fired}` : 'Fired'}</div></div>`).join('')}
+      </div>${stakeholderPanel(d, run)}`;
     }
     side.innerHTML = html;
   }
@@ -514,21 +637,26 @@
 
   function lockModal() {
     const dz = state.design;
-    const done = E.isComplete(dz);
-    const capex = E.capexOf(dz);
+    const miss = E.missing(dz);
+    const capex = E.capexOf(dz, E.emptyPivots(), { includeContract: false });
     const warnings = [];
     if (capex > D.BUDGET) warnings.push(`You're <b>${money(capex - D.BUDGET)}</b> over the board's budget. They'll cover it by diluting your stake. That is a Financial penalty.`);
     if (!dz.safeguards.length) warnings.push('No safeguards selected. Bold. Retrofitting later costs 1.5×.');
+    const row = (ok, label, value) => `<li><span class="${ok ? 'ok' : 'no'}">${ok ? '✓' : '✕'}</span>${label}: ${ok ? `<b>${value}</b>` : '<span class="warn">required</span>'}</li>`;
+    const ct = dz.contract;
     openModal(`
       <h3>Lock in your design?</h3>
       <ul class="checklist">
         <li><span class="ok">✓</span>Launch city: <b>${D.CITY.name}</b> · ${D.LICENSE.name}</li>
-        <li><span class="${dz.rollout ? 'ok' : 'no'}">${dz.rollout ? '✓' : '✕'}</span>Rollout speed${dz.rollout ? `: <b>${D.ROLLOUT[dz.rollout].name}</b>` : ': <span class="warn">required</span>'}</li>
+        ${row(dz.listenLocked, 'Meetings', dz.listened.map((g) => GROUPS[g].name).join(', '))}
+        ${row(!!dz.rollout, 'Rollout speed', dz.rollout && D.ROLLOUT[dz.rollout].name)}
+        ${Object.entries(D.CONTRACT).map(([k, t]) => row(!!ct[k], t.title, ct[k] && t.options[ct[k]].name)).join('')}
+        ${row(dz.tripwires.length > 0, 'Tripwires', dz.tripwires.length)}
         <li><span class="ok">✓</span>Safeguards: <b>${dz.safeguards.length}</b> · Capital: <b>${money(capex)}</b></li></ul>
       ${warnings.map((w) => `<p class="small">⚠ ${w}</p>`).join('')}
-      <p class="small muted">Rollout speed cannot be changed after this point.</p>
+      <p class="small muted">Rollout speed, contract terms and tripwires cannot be changed after this point.</p>
       <div class="actions"><button class="btn ghost small" data-action="close-modal" type="button">Keep editing</button>
-        <button class="btn red" data-action="confirm-lock" type="button" ${done ? '' : 'disabled'}>Lock it in</button></div>`);
+        <button class="btn red" data-action="confirm-lock" type="button" ${miss.length ? 'disabled' : ''}>Lock it in</button></div>`);
   }
 
   function reviewModal() {
@@ -607,8 +735,8 @@
     x.fillText(`as CTO of Helix Forge Industries, launching ${d.t.name} in ${d.city.name}`, W / 2, 510);
 
     const n = g.dims.length;
-    const gap = 24;
-    const tw = Math.min(260, (W - 160 - gap * (n - 1)) / n);
+    const gap = 20;
+    const tw = Math.min(260, (W - 120 - gap * (n - 1)) / n);
     const startX = (W - (tw * n + gap * (n - 1))) / 2;
     g.dims.forEach((dim, i) => {
       const bx = startX + i * (tw + gap);
@@ -622,7 +750,7 @@
       x.fillStyle = '#15110e';
       x.font = display(96);
       x.fillText(dim.letter, bx + tw / 2, by + 110);
-      x.font = display(24);
+      x.font = display(22);
       x.fillText(GRADES[dim.id].name.toUpperCase(), bx + tw / 2, by + 165);
     });
 
@@ -639,6 +767,7 @@
   function exportResults() {
     const { d, g } = results();
     const run = state.run;
+    const dz = state.design;
     const lines = [
       'THRESHOLD: An Emerging Tech Decision Simulation',
       `Player: ${state.player.trim() || '(unnamed)'}`,
@@ -647,14 +776,21 @@
       'DESIGN',
       `  Technology:   ${d.t.name}`,
       `  City:         ${d.city.name} (${d.lic.name})`,
+      `  Listened to:  ${dz.listened.map((x) => GROUPS[x].name).join(', ')}`,
       `  Rollout:      ${d.ro.name}`,
-      `  Safeguards:   ${state.design.safeguards.map((id) => D.SAFEGUARDS[id].name).join(', ') || 'None'}`,
+      `  Safeguards:   ${dz.safeguards.map((id) => D.SAFEGUARDS[id].name).join(', ') || 'None'}`,
+      `  Contract:     ${contractNames(dz.contract)}`,
       `  Retrofits:    ${state.pivots.retrofits.map((id) => D.SAFEGUARDS[id].name).join(', ') || 'None'}`,
       `  Pivots:       ${state.pivots.chosen.map((id) => D.PIVOTS[id].name).join(', ') || 'None'}`,
       `  Capital:      ${money(d.capex)}   Review delay: ${d.regDelay} mo   Fine: ${money(d.fine)}`,
       '',
+      'TRIPWIRES',
+      ...run.tripwires.map((tw) => `  ${E.tripwireRule(tw)}. ${tripwireOutcome(tw)}`),
+      '',
       'OPERATIONS',
-      ...run.ledger.map((r) => `  Y${r.year}  ${r.event} → ${r.choice}\n       revenue ${money(r.revenue)} · cash ${money(r.cash)} · safety ${Math.round(r.safety)} · trust ${Math.round(r.trust)} · legitimacy ${Math.round(r.legitimacy)}`),
+      ...run.ledger.map((r) => `  Y${r.year}  ${r.event} → ${r.choice}\n       cash ${money(r.cash)} · safety ${Math.round(r.safety)} · welfare ${Math.round(r.welfare)} · trust ${Math.round(r.trust)} · legitimacy ${Math.round(r.legitimacy)} · patience ${Math.round(r.patience)}`),
+      ...(run.ended ? ['', `  ${fill(C.debrief.defunded, { year: run.year })}`] : []),
+      ...(run.epilogue.length ? ['', C.debrief.epilogueTitle.toUpperCase(), ...run.epilogue.map((e) => `  ${e.text}`)] : []),
       '',
       'SCORECARD',
       ...g.dims.map((x) => `  ${GRADES[x.id].name.padEnd(22)} ${x.letter.padEnd(3)} (${x.score}/100)`),
@@ -668,16 +804,48 @@
   // ---------- actions ----------
 
   const toggle = (arr, id) => (arr.includes(id) ? arr.filter((x) => x !== id) : [...arr, id]);
+  const inDesign = () => state.phase === 1;
+
+  // Each tripwire stays valid for its metric: changing the metric resets direction and value.
+  function setTripwireField(i, field, value) {
+    const tw = state.design.tripwires[i];
+    if (!tw) return;
+    const T = D.TRIPWIRES;
+    if (field === 'value') tw.value = Number(value);
+    else tw[field] = value;
+    if (field === 'metric') Object.assign(tw, T.metrics[value].default);
+  }
 
   const actions = {
     start: () => goPhase(1),
-    pick: (el) => {
-      if (state.phase !== 1) return;
-      state.design[el.dataset.group] = el.dataset.id;
+    listen: (el) => {
+      const dz = state.design;
+      if (!inDesign() || dz.listenLocked) return;
+      const id = el.dataset.id;
+      if (!dz.listened.includes(id) && dz.listened.length >= D.LISTEN.slots) return;
+      dz.listened = toggle(dz.listened, id);
+    },
+    'hold-meetings': () => {
+      const dz = state.design;
+      if (!inDesign() || dz.listened.length !== D.LISTEN.slots) return;
+      dz.listenLocked = true;
+    },
+    'pick-rollout': (el) => {
+      if (inDesign()) state.design.rollout = el.dataset.id;
+    },
+    'pick-term': (el) => {
+      if (inDesign()) state.design.contract[el.dataset.term] = el.dataset.id;
     },
     'toggle-sg': (el) => {
-      if (state.phase !== 1) return;
-      state.design.safeguards = toggle(state.design.safeguards, el.dataset.id);
+      if (inDesign()) state.design.safeguards = toggle(state.design.safeguards, el.dataset.id);
+    },
+    'tw-add': () => {
+      const dz = state.design;
+      if (!inDesign() || dz.tripwires.length >= D.TRIPWIRES.max) return;
+      dz.tripwires.push({ metric: 'trust', ...D.TRIPWIRES.metrics.trust.default, action: 'pause' });
+    },
+    'tw-remove': (el) => {
+      if (inDesign()) state.design.tripwires.splice(Number(el.dataset.tw), 1);
     },
     lock: () => lockModal(),
     'confirm-lock': () => {
@@ -702,30 +870,39 @@
     choose: (el) => {
       const run = state.run;
       if (run.current.resolved) return;
-      const before = { cash: run.cash, trust: run.trust, legitimacy: run.legitimacy, safety: run.safety };
+      const keys = ['cash', 'trust', 'legitimacy', 'safety', 'welfare', 'patience'];
+      const before = Object.fromEntries(keys.map((k) => [k, run[k]]));
       E.resolveEvent(state, Number(el.dataset.idx));
       if (!run.current.resolved) return;
-      run.current.deltas = Object.fromEntries(Object.keys(before).map((k) => [k, run[k] - before[k]]));
+      run.current.deltas = Object.fromEntries(keys.map((k) => [k, run[k] - before[k]]));
     },
-    'next-year': () => {
-      E.beginYear(state);
-      save();
-      render();
-      document.getElementById('event')?.scrollIntoView({ block: 'start' });
-      return true;
+    continue: () => advanceTo('continue'),
+    'next-year': () => advanceTo('year'),
+    'to-debrief': () => {
+      E.finishRun(state);
+      goPhase(4);
     },
-    'to-debrief': () => goPhase(4),
     reset: () => openModal(`<h3>Start over?</h3><p>This clears your current run. There's no undo.</p>
       <div class="actions"><button class="btn ghost small" data-action="close-modal" type="button">Cancel</button>
       <button class="btn red" data-action="confirm-reset" type="button">Start over</button></div>`),
     'confirm-reset': () => {
       closeModal();
       state = fresh();
+      refCache = null;
       goPhase(0);
     },
     'download-cert': () => downloadCertificate(),
     export: () => exportResults(),
   };
+
+  function advanceTo(expected) {
+    if (E.nextStep(state.run) !== expected) return true;
+    E.advance(state);
+    save();
+    render();
+    document.getElementById('event')?.scrollIntoView({ block: 'start' });
+    return true;
+  }
 
   // Actions that only open dialogs or download files don't need a re-render.
   const NO_RENDER = new Set(['lock', 'submit-review', 'close-modal', 'reset', 'download-cert', 'export', 'start', 'confirm-lock', 'begin-ops', 'to-debrief', 'confirm-reset']);
@@ -741,6 +918,17 @@
     const y = window.scrollY;
     render();
     window.scrollTo({ top: y });
+  });
+
+  document.addEventListener('change', (e) => {
+    const el = e.target;
+    if (el.dataset.tw == null || !el.dataset.field || !inDesign()) return;
+    setTripwireField(Number(el.dataset.tw), el.dataset.field, el.value);
+    save();
+    const y = window.scrollY;
+    render();
+    window.scrollTo({ top: y });
+    document.getElementById(el.id)?.focus();
   });
 
   document.addEventListener('input', (e) => {

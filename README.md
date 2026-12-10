@@ -14,10 +14,10 @@ network, through four phases in Meridian City:
 
 | Phase | What happens |
 |---|---|
-| **PH-I Design** | Set the rollout speed (Moonshot, Staged pilots, Long trials) and choose from five safeguards. |
+| **PH-I Design** | Listen to three of six groups first. Then set the rollout speed, choose safeguards, set the Port Halcyon reviewer contract, and write one or two tripwires. |
 | **PH-II Oversight** | Stakeholders react. Regulators set a review delay and fine based on your worst open risk. Choose pivots or retrofit safeguards at 1.5× cost. |
-| **PH-III Rollout** | Five years. Incidents are drawn from the risks you left open. Years without incidents bring dilemmas. Every event needs a decision. |
-| **PH-IV Debrief** | Letter grades for Innovation & Impact, Public Safety, Trust, Legitimacy and Financial Health, real-world parallels, discussion questions, certificate and results export. |
+| **PH-III Rollout** | Five years. Incidents are drawn from the risks you left open. Years without incidents bring dilemmas. Secrets can come back, tripwires fire, and floors bite: Legitimacy at 0 grounds SENTINEL, and investor patience below 0 ends the game. |
+| **PH-IV Debrief** | Letter grades for Innovation & Impact, Public Safety, Reviewer Welfare, Trust, Legitimacy and Financial Health, a Year 6 epilogue, real-world parallels, discussion questions, certificate and results export. |
 
 Plan on about 20 minutes.
 
@@ -58,6 +58,7 @@ incident event. How the model works is described in [`docs/ARCHITECTURE.md`](doc
 
 ```sh
 node tools/fuzz.js 3000       # thousands of random games: invariants, GPA spread, incident rates
+node tests/systems.test.js    # Listen First, tripwires, echoes, floors and spill-over
 node tools/smoke.mjs          # full playthrough in headless Chrome, screenshots in /tmp/threshold-shots
 ```
 
