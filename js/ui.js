@@ -1,9 +1,11 @@
-// THRESHOLD — rendering and interaction. State is a single plain object saved to
+// THRESHOLD rendering and interaction. State is a single plain object saved to
 // localStorage after every action; views are re-rendered from it.
 (function () {
   const D = TH.data;
   const E = TH.engine;
-  const KEY = 'threshold-sim-v1';
+  const C = D.COPY;
+  const KEY = 'threshold-sim-v2';
+  const STATE_VERSION = 2;
 
   const $ = (s) => document.querySelector(s);
   const main = $('#main');
@@ -23,30 +25,16 @@
   const concern = (id) => D.CONCERNS.find((c) => c.id === id);
   const topConcern = (res) => Object.keys(res).reduce((a, b) => (res[b] > res[a] ? b : a));
   const tone = (v, good = 65, mid = 40) => (v >= good ? 'good' : v >= mid ? 'mid' : 'bad');
+  const GRADES = C.grades;
 
   const PHASES = [['000', 'Brief'], ['PH-I', 'Design'], ['PH-II', 'Oversight'], ['PH-III', 'Rollout'], ['PH-IV', 'Debrief']];
-  const DIMS = {
-    innovation: ['Innovation & Impact', 'How many people your technology reached and helped.'],
-    safety: ['Safety & Security', 'Harm from accidents, misuse and breaches — and how you responded.'],
-    equity: ['Ethics & Equity', 'Who benefited, who was left out, and whether consent was respected.'],
-    trust: ['Public Trust', 'What people think of Helix Forge at the end of year five.'],
-    regulatory: ['Regulatory Standing', 'Regulator confidence, review delays and fines.'],
-    financial: ['Financial Health', 'Five-year return on capital, including the value of the business you built.'],
-  };
-  const TIPS = {
-    innovation: 'Reach suffered. Long delays, low trust, or a closed model kept your technology from the people who needed it. Caution has a cost too.',
-    safety: 'Harm piled up. Look at which concerns you left unmitigated in Phase I — incidents are drawn from your biggest residual risks.',
-    equity: 'Benefits flowed unevenly. Access funds, equity audits, consent processes and benefit-sharing all move this grade.',
-    trust: 'Trust is earned slowly and lost fast. Cover-ups, blame and surprises cost more than bad news delivered honestly.',
-    regulatory: 'Regulators punished your worst unaddressed risk. Strict regions reward targeted safeguards; lobbying and secrecy backfire.',
-    financial: 'Returns were thin. Overspending, long delays and costly crises all eat into capital. Responsible doesn\'t have to mean unprofitable.',
-  };
 
   function fresh() {
     return {
+      v: STATE_VERSION,
       phase: 0,
       seed: (Date.now() ^ Math.floor(Math.random() * 1e9)) | 0,
-      design: { tech: null, region: null, release: null, rollout: null, safeguards: [], community: 0 },
+      design: { rollout: null, safeguards: [] },
       pivots: E.emptyPivots(),
       run: null,
       player: '',
@@ -54,7 +42,8 @@
   }
   function load() {
     try {
-      return JSON.parse(localStorage.getItem(KEY));
+      const s = JSON.parse(localStorage.getItem(KEY));
+      return s && s.v === STATE_VERSION ? s : null;
     } catch {
       return null;
     }
@@ -63,25 +52,25 @@
     try {
       localStorage.setItem(KEY, JSON.stringify(state));
     } catch {
-      /* storage unavailable (private mode) — the game still works, it just won't resume */
+      /* storage unavailable (private mode): the game still works, it just won't resume */
     }
   }
 
   let state = load() || fresh();
-  const refCache = {};
+  let refCache = null;
 
   // ---------- shared fragments ----------
 
-  function chips(o, { costMult = 1, extraMonths = 0, showCost = true } = {}) {
+  function chips(o, { costMult = 1, showCost = true } = {}) {
     const out = [];
     if (showCost && o.cost != null) out.push(`<span class="chip dark">${money(o.cost * costMult)}</span>`);
     if (o.annual) out.push(`<span class="chip red">+${money(o.annual)}/yr</span>`);
-    const months = (o.months || 0) + extraMonths;
-    if (months) out.push(`<span class="chip">+${months} mo</span>`);
+    if (o.months) out.push(`<span class="chip">+${o.months} mo</span>`);
+    if (o.hidden) return out.join('');
     for (const [c, v] of Object.entries(o.mitig || {})) if (v >= 0.1) out.push(`<span class="chip green">${concern(c).label} −${pct(v)}</span>`);
     for (const [c, v] of Object.entries(o.concernMult || {})) out.push(`<span class="chip red">${concern(c).label} +${pct(v - 1)}</span>`);
     if (o.trust) out.push(`<span class="chip ${o.trust > 0 ? 'green' : 'red'}">Trust ${signed(o.trust)}</span>`);
-    if (o.regulator) out.push(`<span class="chip green">Regulators ${signed(o.regulator)}</span>`);
+    if (o.legitimacy) out.push(`<span class="chip ${o.legitimacy > 0 ? 'green' : 'red'}">Legitimacy ${signed(o.legitimacy)}</span>`);
     if (o.revMult) out.push(`<span class="chip red">Revenue −${pct(1 - o.revMult)}</span>`);
     if (o.adoptPenalty) out.push(`<span class="chip red">Reach −${pct(o.adoptPenalty)}</span>`);
     if (o.adoptMult) out.push(`<span class="chip red">Reach −${pct(1 - o.adoptMult)}</span>`);
@@ -123,17 +112,17 @@
 
     const trust = run ? run.trust : d.trustStart;
     lines.public = trust >= 65
-      ? ['good', `Readers are excited — and watching how you handle ${top}.`]
+      ? ['good', `Readers are excited, and watching how you handle ${top}.`]
       : trust >= 40
         ? ['mid', `The public is split. Biggest worry on the letters page: ${top}.`]
         : ['bad', `Front page: "WHO ASKED FOR THIS?" Readers fear ${top} most.`];
 
     if (run) {
-      lines.regulators = run.regulator >= 65
+      lines.regulators = run.legitimacy >= 65
         ? ['good', 'Confident in your oversight. Renewals are routine.']
-        : run.regulator >= 40
+        : run.legitimacy >= 40
           ? ['mid', 'Monitoring you closely. One more incident and the hearings start.']
-          : ['bad', 'Drafting emergency restrictions on your entire product line.'];
+          : ['bad', 'Drafting emergency restrictions on SENTINEL.'];
     } else {
       lines.regulators = d.pressure < 0.2
         ? ['good', 'Review looks routine. Paperwork, not politics.']
@@ -145,10 +134,10 @@
     lines.heroes = flags.league
       ? ['good', 'Partnered. Nightwire is on call if anything goes wrong.']
       : res.misuse < 0.3
-        ? ['good', 'Impressed by your security work. "Hard to steal is hard to misuse."']
+        ? ['good', 'Impressed by your security work. "Hard to hack is hard to misuse."']
         : res.misuse < 0.55
-          ? ['mid', 'Worried your technology becomes the next villain\'s weapon.']
-          : ['bad', 'Captain Valor: "If this gets stolen, people die. Fix it, or we oppose you."'];
+          ? ['mid', 'Worried SENTINEL becomes the next villain\'s weapon.']
+          : ['bad', 'Captain Valor: "If this gets hijacked, people die. Fix it, or we oppose you."'];
 
     if (run) {
       lines.investors = run.cash < 0
@@ -165,20 +154,18 @@
           : ['good', 'Bullish. "Ship it."'];
     }
 
-    const eq = run ? run.equity : d.equityStart;
-    lines.communities = res.sovereignty > 0.5
-      ? ['bad', state.design.tech === 'aetherium' ? 'Tavari elders: "Nobody asked us. This is our land."' : 'Nobody asked the people who will live with this.']
-      : eq >= 65
-        ? ['good', 'Residents feel included and are seeing real benefits.']
-        : eq >= 45
-          ? ['mid', 'Benefits seem to stop at the wealthy districts.']
-          : ['bad', 'Organizing protests over who gets left behind.'];
+    const legit = run ? run.legitimacy : d.legitimacyStart;
+    lines.communities = legit >= 65
+      ? ['good', 'Residents feel heard and are seeing real benefits.']
+      : legit >= 45
+        ? ['mid', 'Residents ask who decided this, and who checks it.']
+        : ['bad', 'Organizing protests. "Nobody asked the people who live with this."'];
 
     lines.rivals = res.misuse < 0.3
       ? ['good', 'Threat level LOW. Your systems look too hard to crack.']
       : res.misuse < 0.55
         ? ['mid', 'Threat level ELEVATED. The Syndicate is probing your defenses.']
-        : ['bad', 'Threat level SEVERE. The Syndicate has a plan — and it involves your technology.'];
+        : ['bad', 'Threat level SEVERE. The Syndicate has a plan, and it involves SENTINEL.'];
 
     return D.STAKEHOLDERS.map((s) => ({ ...s, mood: lines[s.id][0], line: lines[s.id][1] }));
   }
@@ -186,41 +173,27 @@
   // ---------- views ----------
 
   function viewBrief() {
+    const b = C.brief;
     return `
       <section class="panel yellow">
-        <span class="kicker">000 · MISSION BRIEF</span>
-        <h2>Every power comes with a price tag.</h2>
-        <p class="lede">You are the new Chief Technology Officer of <b>Helix Forge Industries</b>, the Vanguard Universe's most ambitious inventor-company. Your labs have just cracked a breakthrough that could change the world — or break it.</p>
-        <p class="lede">Your job is not to build the most powerful technology. It is to decide <b>whether, how, where and for whom</b> it should exist — and then live with the consequences for five years.</p>
+        <span class="kicker">${b.kicker}</span>
+        <h2>${b.title}</h2>
+        ${b.lede.map((p) => `<p class="lede">${p}</p>`).join('')}
       </section>
       <section class="panel">
         <h3>How it works</h3>
         <div class="phase-list">
-          <div class="panel tight"><div class="code">PH-I · DESIGN</div><p class="small">Pick a breakthrough. Lock in where you launch, how you release it, how fast you move, which safeguards you build, and how much you invest in access.</p></div>
-          <div class="panel tight"><div class="code">PH-II · OVERSIGHT</div><p class="small">Regulators, heroes, investors, communities — and villains — react. Choose pivots. Safeguards added now cost 1.5×.</p></div>
-          <div class="panel tight"><div class="code">PH-III · ROLLOUT</div><p class="small">Five years, one at a time. Incidents come from the risks you left open. Every crisis demands a decision.</p></div>
-          <div class="panel tight"><div class="code">PH-IV · DEBRIEF</div><p class="small">Letter grades on six dimensions, a computed benchmark for your technology, and the real-world cases behind your dilemmas.</p></div>
+          ${b.phases.map(([code, text]) => `<div class="panel tight"><div class="code">${code}</div><p class="small">${text}</p></div>`).join('')}
         </div>
       </section>
-      <section class="grid-2">
-        <div class="panel">
-          <h3>How you're graded</h3>
-          <ul class="tight small">${Object.values(DIMS).map(([n, w]) => `<li><b>${n}</b> — ${w}</li>`).join('')}</ul>
-          <p class="small muted" style="margin-top:.6rem">There is no perfect score. Every choice trades one dimension against another — that's the point.</p>
-        </div>
-        <div class="panel sky">
-          <h3>Think like a responsible innovator</h3>
-          <ul class="tight small">
-            <li><b>Anticipate</b> — What could go wrong, and for whom?</li>
-            <li><b>Reflect</b> — What are you assuming? Whose values are built in?</li>
-            <li><b>Include</b> — Who should have a say before you launch?</li>
-            <li><b>Respond</b> — When the evidence changes, will you change course?</li>
-          </ul>
-        </div>
+      <section class="panel">
+        <h3>How you're graded</h3>
+        <ul class="tight small">${Object.values(GRADES).map((g) => `<li><b>${g.name}:</b> ${g.desc}</li>`).join('')}</ul>
+        <p class="small muted" style="margin-top:.6rem">${b.gradedNote}</p>
       </section>
       <div class="actions">
-        <button class="btn red" data-action="start" type="button">Take the job →</button>
-        <span class="muted small">About 20–30 minutes. Progress saves automatically in this browser.</span>
+        <button class="btn red" data-action="start" type="button">${b.start}</button>
+        <span class="muted small">${b.time}</span>
       </div>`;
   }
 
@@ -230,24 +203,7 @@
 
   function viewDesign() {
     const dz = state.design;
-    const techCards = Object.entries(D.TECHS).map(([id, t]) => {
-      const risks = Object.entries(t.concerns).sort((a, b) => b[1] - a[1]).slice(0, 2);
-      return choiceCard('tech', id, dz.tech === id, `
-        <span class="title">${t.name}</span><span class="tag">${t.tagline}</span>
-        <span class="desc">${t.blurb}</span>
-        <span class="small muted">Real-world parallel: ${t.parallel}</span>
-        <span class="meta"><span class="chip dark">Dev ${money(t.devCost)}</span>${risks.map(([c]) => `<span class="chip red">${concern(c).label} risk</span>`).join('')}</span>`);
-    }).join('');
-
-    const regionCards = Object.entries(D.REGIONS).map(([id, r]) => choiceCard('region', id, dz.region === id, `
-      <span class="title">${r.name}</span><span class="tag">${r.tag}</span>
-      <span class="desc">${r.blurb}</span>
-      <span class="meta"><span class="chip blue">Market ×${r.marketMult}</span><span class="chip">Oversight: ${oversightLabel(r.reg)}</span>${r.impactMult > 1 ? `<span class="chip green">Impact ×${r.impactMult}</span>` : ''}${r.riskMult ? `<span class="chip red">Risk ×${r.riskMult}</span>` : ''}</span>`)).join('');
-
-    const releaseCards = Object.entries(D.RELEASE).map(([id, r]) => choiceCard('release', id, dz.release === id, `
-      <span class="title">${r.name}</span><span class="desc">${r.blurb}</span>
-      <span class="meta"><span class="chip blue">Revenue ×${r.revMult}</span><span class="chip blue">Reach ×${r.adoptMult}</span></span>`)).join('');
-
+    const c = C.design;
     const rolloutCards = Object.entries(D.ROLLOUT).map(([id, r]) => choiceCard('rollout', id, dz.rollout === id, `
       <span class="title">${r.name}</span><span class="desc">${r.blurb}</span>
       <span class="meta"><span class="chip">${r.delay} mo to launch</span><span class="chip ${r.riskMult > 1 ? 'red' : 'green'}">Risk ×${r.riskMult}</span></span>`)).join('');
@@ -261,20 +217,12 @@
     return `
       <section class="panel">
         <span class="kicker">PH-I · DESIGN</span>
-        <h2>Commit your design</h2>
-        <p class="lede">Steps 1–4 are <b>permanent</b> once locked. Safeguards can be added later, but at 1.5× the cost and with rework delays. Watch the risk profile on the right change as you choose.</p>
+        <h2>${c.title}</h2>
+        <p class="lede">${D.TECH.blurb}</p>
+        <p>${c.lede}</p>
       </section>
-      <section class="panel">${stepHead(1, 'Choose your breakthrough', 'Each technology carries a different mix of risks. Read the risk chips carefully.')}<div class="cards">${techCards}</div></section>
-      <section class="panel">${stepHead(2, 'Pick your launch market', 'Market size, oversight strength and need all vary by region.')}<div class="cards">${regionCards}</div></section>
-      <section class="panel">${stepHead(3, 'Decide how to release it', 'Who gets to build with your technology — and who can inspect it?')}<div class="cards">${releaseCards}</div></section>
-      <section class="panel">${stepHead(4, 'Set your rollout speed', 'Speed multiplies every risk. So does caution\'s cost in time.')}<div class="cards">${rolloutCards}</div></section>
-      <section class="panel">${stepHead(5, 'Build in safeguards', 'Choose any number. Each one targets specific risks — a safeguard that doesn\'t match your technology\'s risks is mostly wasted money.')}<div class="cards">${sgCards}</div></section>
-      <section class="panel">${stepHead(6, 'Fund access & community benefits', 'Subsidized access, local hiring, and community programs before launch. Improves equity, consent and trust.')}
-        <div class="slider-row">
-          <input type="range" id="community" min="0" max="${D.COMMUNITY_MAX}" step="25" value="${dz.community}" aria-label="Access and community fund in millions" />
-          <span class="big-num" id="community-val">${money(dz.community)}</span>
-        </div>
-      </section>
+      <section class="panel">${stepHead(1, c.rollout[0], c.rollout[1])}<div class="cards">${rolloutCards}</div></section>
+      <section class="panel">${stepHead(2, c.safeguards[0], c.safeguards[1])}<div class="cards">${sgCards}</div></section>
       <div class="actions"><button class="btn red" data-action="lock" type="button">Lock in design →</button></div>`;
   }
 
@@ -303,12 +251,12 @@
       <section class="panel">
         <span class="kicker">PH-II · OVERSIGHT</span>
         <h2>The world reacts</h2>
-        <p class="lede">Your commitments are locked: <b>${d.t.name}</b> · ${d.r.name} · ${d.rel.name} · ${d.ro.name}. Now everyone with a stake in your technology has something to say.</p>
+        <p class="lede">Your commitments are locked: <b>${d.t.name}</b> · ${d.city.name} · ${d.lic.name} · ${d.ro.name}. Now everyone with a stake in SENTINEL has something to say.</p>
       </section>
       <section class="panel"><h3>Stakeholder reactions</h3><div class="bubbles">${bubbles}</div></section>
       <section class="panel sky">
-        <h3>Regulatory review · ${d.r.name}</h3>
-        <p>Oversight here is <b>${oversightLabel(d.r.reg).toLowerCase()}</b>. Reviewers focus hardest on your worst unaddressed risk: <b>${top}</b> (${pct(d.residual[topConcern(d.residual)])} residual).</p>
+        <h3>Regulatory review · ${d.city.name}</h3>
+        <p>Oversight here is <b>${oversightLabel(d.city.reg).toLowerCase()}</b>. Reviewers focus hardest on your worst open risk: <b>${top}</b> (${pct(d.residual[topConcern(d.residual)])} residual).</p>
         <div class="stats">
           <div class="stat"><div class="label">Review pressure</div><div class="value">${level}</div>${bar(d.pressure, 0.7, d.pressure < 0.2 ? 'good' : d.pressure < 0.35 ? 'mid' : 'bad')}</div>
           <div class="stat"><div class="label">Projected review delay</div><div class="value">${d.regDelay} mo</div></div>
@@ -316,7 +264,7 @@
           <div class="stat"><div class="label">Total time to launch</div><div class="value">${d.baseDelay + d.regDelay} mo</div></div>
         </div>
       </section>
-      <section class="panel">${stepHead('A', 'Strategic pivots', 'Optional. Choose any combination — every option has a cost.')}<div class="cards">${pivotCards}</div></section>
+      <section class="panel">${stepHead('A', 'Strategic pivots', 'Optional. Choose any combination. Every option has a cost.')}<div class="cards">${pivotCards}</div></section>
       <section class="panel">${stepHead('B', 'Retrofit safeguards', `Adding safeguards after design costs ${D.RETROFIT.costMult}× and forces ${D.RETROFIT.months}+ months of rework. This is the Collingridge dilemma in action.`)}
         ${retroCards ? `<div class="cards">${retroCards}</div>` : '<p class="muted">You already built every safeguard.</p>'}</section>
       <div class="actions"><button class="btn red" data-action="submit-review" type="button">Submit for approval →</button></div>`;
@@ -327,9 +275,8 @@
     const items = [
       ['Cash', dl.cash, (v) => money(v)],
       ['Trust', dl.trust],
-      ['Regulators', dl.regulator],
-      ['Equity', dl.equity],
-      ['Safety record', -dl.harm],
+      ['Legitimacy', dl.legitimacy],
+      ['Public safety', dl.safety],
     ].filter(([, v]) => Math.abs(v) >= 0.5);
     if (!items.length) return '<span class="chip">No immediate change</span>';
     return items.map(([k, v, f]) => `<span class="chip ${v > 0 ? 'green' : 'red'}">${k} ${f ? (v > 0 ? '+' : '') + f(v) : signed(v)}</span>`).join(' ');
@@ -352,7 +299,7 @@
 
     const kindLabel = cur.kind === 'incident' ? `INCIDENT · ${concern(cur.concern).label.toUpperCase()}` : cur.kind === 'scandal' ? 'SCANDAL' : 'DILEMMA';
     const fallout = cur.fallout
-      ? `<div class="fallout">IMMEDIATE FALLOUT → Trust ${signed(-cur.fallout.trust)} · Regulators ${signed(-cur.fallout.regulator)} · Cash −${money(cur.fallout.cash)} · Safety record −${cur.fallout.harm}</div>`
+      ? `<div class="fallout">IMMEDIATE FALLOUT → Trust ${signed(-cur.fallout.trust)} · Legitimacy ${signed(-cur.fallout.legitimacy)} · Cash −${money(cur.fallout.cash)} · Public safety ${signed(-cur.fallout.safety)}</div>`
       : '';
 
     let body;
@@ -372,7 +319,7 @@
     }
 
     const rows = run.ledger.map((r) => `<tr><td>Y${r.year}</td><td>${esc(r.event)}<br><span class="muted">${esc(r.choice)}</span></td>
-      <td>${money(r.revenue)}</td><td>${money(r.cash)}</td><td>${r.reach.toFixed(1)}M</td><td>${Math.round(r.trust)}</td><td>${Math.round(r.regulator)}</td><td>${Math.round(r.equity)}</td><td>${Math.round(100 - r.harm)}</td></tr>`).join('');
+      <td>${money(r.revenue)}</td><td>${money(r.cash)}</td><td>${r.reach.toFixed(1)}M</td><td>${Math.round(r.safety)}</td><td>${Math.round(r.trust)}</td><td>${Math.round(r.legitimacy)}</td></tr>`).join('');
 
     return `
       <section class="panel">
@@ -391,21 +338,18 @@
       </section>
       <section class="panel">
         <h3>Operations ledger</h3>
-        ${rows ? `<div class="table-wrap"><table class="ledger"><thead><tr><th>Year</th><th>Event / decision</th><th>Revenue</th><th>Cash</th><th>Reach</th><th>Trust</th><th>Reg.</th><th>Equity</th><th>Safety</th></tr></thead><tbody>${rows}</tbody></table></div>`
+        ${rows ? `<div class="table-wrap"><table class="ledger"><thead><tr><th>Year</th><th>Event / decision</th><th>Revenue</th><th>Cash</th><th>Reach</th><th>Safety</th><th>Trust</th><th>Legit.</th></tr></thead><tbody>${rows}</tbody></table></div>`
           : '<p class="muted">The ledger fills in as each year closes.</p>'}
       </section>`;
   }
 
   function verdict(gpa) {
-    if (gpa >= 3.3) return 'Helix Forge is now the case study other companies are taught.';
-    if (gpa >= 2.5) return 'A solid record — with a few scars worth learning from.';
-    if (gpa >= 1.5) return 'You shipped. The world is still deciding whether to forgive you.';
-    return 'The congressional hearings will be televised.';
+    return C.verdicts.find(([min]) => gpa >= min)[1];
   }
 
   function results() {
     const d = E.derive(state.design, state.pivots);
-    return { d, g: E.grade(state.run, d, state.design) };
+    return { d, g: E.grade(state.run, d) };
   }
 
   function viewDebrief() {
@@ -413,10 +357,10 @@
     const { d, g } = results();
     const weakest = [...g.dims].sort((a, b) => a.score - b.score).slice(0, 2);
     const tiles = g.dims.map((x) => `
-      <div class="grade"><div class="letter ${x.letter[0]}">${x.letter}</div><div class="dim">${DIMS[x.id][0]}</div><div class="why">${DIMS[x.id][1]} <b>${x.score}/100</b></div></div>`).join('');
+      <div class="grade"><div class="letter ${x.letter[0]}">${x.letter}</div><div class="dim">${GRADES[x.id].name}</div><div class="why">${GRADES[x.id].desc} <b>${x.score}/100</b></div></div>`).join('');
 
-    const moments = run.ledger.map((r) => `<li><b>Year ${r.year} — ${esc(r.event)}.</b> You chose: <i>${esc(r.choice)}</i>. ${esc(r.outcome)}</li>`).join('');
-    const lessons = [...D.LESSONS[state.design.tech], ...D.LESSONS.frameworks]
+    const moments = run.ledger.map((r) => `<li><b>Year ${r.year}: ${esc(r.event)}.</b> You chose: <i>${esc(r.choice)}</i>. ${esc(r.outcome)}</li>`).join('');
+    const lessons = [...D.LESSONS.sentinel, ...D.LESSONS.frameworks]
       .map((l) => `<div class="lesson"><h4>${l.title}</h4><p>${l.text}</p></div>`).join('');
 
     return `
@@ -424,7 +368,7 @@
         <span class="kicker">PH-IV · DEBRIEF</span>
         <h2>Five years later…</h2>
         <div class="gpa"><div class="score">${g.gpa.toFixed(2)}</div><div><p class="lede" style="margin:0"><b>Composite GPA.</b> ${verdict(g.gpa)}</p>
-          <p class="small muted" style="margin:0">${d.t.name} · ${d.r.name} · ${d.rel.name} · ${d.ro.name}</p></div></div>
+          <p class="small muted" style="margin:0">${d.t.name} · ${d.city.name} · ${d.ro.name}</p></div></div>
       </section>
       <section class="panel"><h3>Scorecard</h3><div class="grades">${tiles}</div>
         <div class="stats">
@@ -436,18 +380,13 @@
           <div class="stat"><div class="label">Fines</div><div class="value">${money(d.fine)}</div></div>
         </div>
       </section>
-      <section class="panel sky"><h3>Where to look first</h3>${weakest.map((x) => `<p><b>${DIMS[x.id][0]} (${x.letter}).</b> ${TIPS[x.id]}</p>`).join('')}</section>
+      <section class="panel sky"><h3>Where to look first</h3>${weakest.map((x) => `<p><b>${GRADES[x.id].name} (${x.letter}).</b> ${GRADES[x.id].tip}</p>`).join('')}</section>
       <section class="panel" id="ref"><h3>Reference path</h3><p class="muted">Testing every Phase I combination for ${d.t.name}…</p></section>
       <section class="panel"><h3>Your pivotal moments</h3><ol class="moments">${moments}</ol></section>
       <section class="panel"><h3>Real-world parallels</h3><div class="lessons">${lessons}</div></section>
       <section class="panel">
         <h3>Discussion questions</h3>
-        <ol class="moments">
-          <li>Which single Phase I decision shaped your outcome most? Would you make it again?</li>
-          <li>Who did your design leave out of the decision — and how did that show up later?</li>
-          <li>When was the moment you could still have changed course cheaply? Did you notice it at the time?</li>
-          <li>Pick a real emerging technology in the news this month. Which of these six dimensions is its developer neglecting?</li>
-        </ol>
+        <ol class="moments">${C.discussion.map((q) => `<li>${q}</li>`).join('')}</ol>
       </section>
       <section class="panel">
         <h3>Certificate & results</h3>
@@ -460,26 +399,22 @@
       </section>`;
   }
 
+  // Reference path: removed in v2 Phase 5.
   function fillReference() {
     const el = document.getElementById('ref');
     if (!el) return;
-    const tech = state.design.tech;
-    const ref = refCache[tech] || (refCache[tech] = E.referencePath(tech));
+    const ref = refCache || (refCache = E.referencePath());
     const { d, g } = results();
     const rd = ref.design;
     const names = (ids) => (ids.length ? ids.map((id) => D.SAFEGUARDS[id].name).join(', ') : 'None');
-    const allSg = [...state.design.safeguards, ...state.pivots.retrofits];
     const rows = [
-      ['Launch market', d.r.name, D.REGIONS[rd.region].name],
-      ['Release model', d.rel.name, D.RELEASE[rd.release].name],
       ['Rollout speed', d.ro.name, D.ROLLOUT[rd.rollout].name],
-      ['Safeguards', names(allSg), names(rd.safeguards)],
-      ['Access fund', money(state.design.community), money(rd.community)],
+      ['Safeguards', names(E.safeguardIds(state.design, state.pivots)), names(rd.safeguards)],
       ['Grades', g.dims.map((x) => x.letter).join(' · '), ref.grades.dims.map((x) => x.letter).join(' · ')],
       ['GPA', g.gpa.toFixed(2), ref.grades.gpa.toFixed(2)],
     ];
     el.innerHTML = `<h3>Reference path</h3>
-      <p class="small">We ran every Phase I combination for ${d.t.name} (${(Object.keys(D.REGIONS).length * 3 * 3 * 256 * 4).toLocaleString()} designs) through the model with average luck and no pivots. This is the best-balanced design it found. It's a benchmark, not the "right answer": notice that even the best design leaves some grades below A.</p>
+      <p class="small">We ran every Phase I combination for ${d.t.name} (${ref.count} designs) through the model with average luck and no pivots. This is the best-balanced design it found. It is a benchmark, not the "right answer". Notice that even the best design leaves some grades below A.</p>
       <div class="table-wrap"><table class="compare"><thead><tr><th></th><th>Your path</th><th>Reference</th></tr></thead><tbody>
       ${rows.map(([k, a, b]) => `<tr><th scope="row">${k}</th><td class="${a !== b ? 'diff' : ''}">${a}</td><td>${b}</td></tr>`).join('')}
       </tbody></table></div>`;
@@ -489,7 +424,7 @@
 
   function renderSidebar() {
     const dz = state.design;
-    const t = D.TECHS[dz.tech];
+    const t = D.TECH;
     if (state.phase === 0) {
       side.innerHTML = `<div class="panel tight"><div class="side-title">Telemetry</div><p class="small muted">Your capital, timeline, risk profile and stakeholder mood will appear here as you make decisions.</p></div>`;
       return;
@@ -501,43 +436,40 @@
       const capex = E.capexOf(dz, state.pivots);
       const over = capex - D.BUDGET;
       html += `<div class="panel tight"><div class="side-title">Telemetry <span class="small mono muted">· projected</span></div>
-        ${metric('Capital committed', `${money(capex)} / ${money(D.BUDGET)}`, bar(capex, D.BUDGET, over > 0 ? 'bad' : capex > D.BUDGET * 0.85 ? 'mid' : 'good') + (over > 0 ? `<span class="note warn">Over budget by ${money(over)} — the board will dilute you (Financial penalty).</span>` : ''))}
+        ${metric('Capital committed', `${money(capex)} / ${money(D.BUDGET)}`, bar(capex, D.BUDGET, over > 0 ? 'bad' : capex > D.BUDGET * 0.85 ? 'mid' : 'good') + (over > 0 ? `<span class="note warn">Over budget by ${money(over)}. The board will dilute your stake (Financial penalty).</span>` : ''))}
         ${d ? metric('Time to launch', `${d.baseDelay + (state.phase === 2 ? d.regDelay : 0)} mo`, state.phase === 1 ? '<span class="note">Plus regulatory review, revealed in Phase II.</span>' : '<span class="note">Includes projected review delay.</span>') : ''}
         ${d ? metric('Harm potential', `${d.harm}/100`, bar(d.harm, 100, d.harm < 30 ? 'good' : d.harm < 50 ? 'mid' : 'bad')) : ''}
         ${d ? metric('Review pressure', E.pressureLabel(d.pressure)) : ''}
         ${d ? metric('Revenue at scale', `${money(d.annualRev * d.potential)}/yr`) : ''}
         ${d ? metric('Starting trust', Math.round(d.trustStart), bar(d.trustStart, 100, tone(d.trustStart))) : ''}
-        ${d ? metric('Regulator confidence', Math.round(d.regulatorStart), bar(d.regulatorStart, 100, tone(d.regulatorStart))) : ''}
-        ${d ? metric('Equity index', Math.round(d.equityStart), bar(d.equityStart, 100, tone(d.equityStart))) : ''}
-        ${!d ? '<p class="small muted">Complete steps 1–4 to see full projections.</p>' : ''}
+        ${d ? metric('Starting legitimacy', Math.round(d.legitimacyStart), bar(d.legitimacyStart, 100, tone(d.legitimacyStart))) : ''}
+        ${!d ? '<p class="small muted">Choose a rollout speed to see full projections.</p>' : ''}
       </div>`;
     } else {
       const run = state.run;
       html += `<div class="panel tight"><div class="side-title">Telemetry <span class="small mono muted">· year ${run.year}</span></div>
         ${metric('Cash on hand', money(run.cash), run.cash < 0 ? '<span class="note warn">Negative: you are borrowing against the company.</span>' : '')}
         ${metric('Reach', `${run.reach.toFixed(1)}${t.reachLabel}`)}
-        ${metric('Public trust', Math.round(run.trust), bar(run.trust, 100, tone(run.trust)))}
-        ${metric('Regulator confidence', Math.round(run.regulator), bar(run.regulator, 100, tone(run.regulator)))}
-        ${metric('Equity index', Math.round(run.equity), bar(run.equity, 100, tone(run.equity)))}
-        ${metric('Safety record', Math.round(100 - run.harm), bar(100 - run.harm, 100, tone(100 - run.harm, 80, 60)))}
+        ${metric('Public safety', Math.round(run.safety), bar(run.safety, 100, tone(run.safety, 80, 60)))}
+        ${metric('Trust', Math.round(run.trust), bar(run.trust, 100, tone(run.trust)))}
+        ${metric('Legitimacy', Math.round(run.legitimacy), bar(run.legitimacy, 100, tone(run.legitimacy)))}
         ${metric('Crises faced', run.incidents)}
       </div>`;
     }
 
-    if (t) {
-      const inherent = d ? d.inherent : t.concerns;
-      html += `<div class="panel tight"><div class="side-title">Risk profile</div>
-        ${D.CONCERNS.map((c) => {
-          const inh = inherent[c.id];
-          const res = d ? d.residual[c.id] : inh;
-          const cls = res < 0.3 ? 'good' : res < 0.55 ? 'mid' : 'bad';
-          return `<div class="risk-row" title="${c.hint}"><span class="name">${c.label}</span>
-            <div class="bar ${cls}"><span class="ghost" style="width:${inh * 100}%"></span><span style="width:${res * 100}%"></span></div>
-            <span class="num">${pct(res)}</span></div>`;
-        }).join('')}
-        <div class="legend"><span><i style="background:var(--green)"></i>Residual risk</span><span><i style="background:#f5a3aa"></i>Removed by your choices</span></div>
-      </div>`;
-    }
+    // Risk profile: replaced by Listen First in Phase 2.
+    const inherent = d ? d.inherent : t.concerns;
+    html += `<div class="panel tight"><div class="side-title">Risk profile</div>
+      ${D.CONCERNS.map((c) => {
+        const inh = inherent[c.id];
+        const res = d ? d.residual[c.id] : inh;
+        const cls = res < 0.3 ? 'good' : res < 0.55 ? 'mid' : 'bad';
+        return `<div class="risk-row" title="${c.hint}"><span class="name">${c.label}</span>
+          <div class="bar ${cls}"><span class="ghost" style="width:${inh * 100}%"></span><span style="width:${res * 100}%"></span></div>
+          <span class="num">${pct(res)}</span></div>`;
+      }).join('')}
+      <div class="legend"><span><i style="background:var(--green)"></i>Residual risk</span><span><i style="background:#f5a3aa"></i>Removed by your choices</span></div>
+    </div>`;
 
     if (state.phase >= 2 && d) {
       html += `<div class="panel tight"><div class="side-title">Stakeholders</div>
@@ -582,19 +514,19 @@
 
   function lockModal() {
     const dz = state.design;
-    const items = [['tech', 'Technology'], ['region', 'Launch market'], ['release', 'Release model'], ['rollout', 'Rollout speed']];
     const done = E.isComplete(dz);
     const capex = E.capexOf(dz);
     const warnings = [];
-    if (capex > D.BUDGET) warnings.push(`You're <b>${money(capex - D.BUDGET)}</b> over the board's budget. They'll cover it by diluting your stake — a Financial penalty.`);
+    if (capex > D.BUDGET) warnings.push(`You're <b>${money(capex - D.BUDGET)}</b> over the board's budget. They'll cover it by diluting your stake. That is a Financial penalty.`);
     if (!dz.safeguards.length) warnings.push('No safeguards selected. Bold. Retrofitting later costs 1.5×.');
-    if (dz.community === 0) warnings.push('No access & community fund. Equity and consent will start low.');
     openModal(`
       <h3>Lock in your design?</h3>
-      <ul class="checklist">${items.map(([k, label]) => `<li><span class="${dz[k] ? 'ok' : 'no'}">${dz[k] ? '✓' : '✕'}</span>${label}${dz[k] ? `: <b>${({ tech: D.TECHS, region: D.REGIONS, release: D.RELEASE, rollout: D.ROLLOUT })[k][dz[k]].name}</b>` : ' — <span class="warn">required</span>'}</li>`).join('')}
-        <li><span class="ok">✓</span>Safeguards: <b>${dz.safeguards.length}</b> · Access fund: <b>${money(dz.community)}</b> · Capital: <b>${money(capex)}</b></li></ul>
+      <ul class="checklist">
+        <li><span class="ok">✓</span>Launch city: <b>${D.CITY.name}</b> · ${D.LICENSE.name}</li>
+        <li><span class="${dz.rollout ? 'ok' : 'no'}">${dz.rollout ? '✓' : '✕'}</span>Rollout speed${dz.rollout ? `: <b>${D.ROLLOUT[dz.rollout].name}</b>` : ': <span class="warn">required</span>'}</li>
+        <li><span class="ok">✓</span>Safeguards: <b>${dz.safeguards.length}</b> · Capital: <b>${money(capex)}</b></li></ul>
       ${warnings.map((w) => `<p class="small">⚠ ${w}</p>`).join('')}
-      <p class="small muted">Technology, market, release model and rollout speed cannot be changed after this point.</p>
+      <p class="small muted">Rollout speed cannot be changed after this point.</p>
       <div class="actions"><button class="btn ghost small" data-action="close-modal" type="button">Keep editing</button>
         <button class="btn red" data-action="confirm-lock" type="button" ${done ? '' : 'disabled'}>Lock it in</button></div>`);
   }
@@ -603,7 +535,7 @@
     const d = E.derive(state.design, state.pivots);
     const clean = d.regDelay <= 3 && d.fine === 0;
     openModal(`
-      <h3>Regulatory decision · ${d.r.name}</h3>
+      <h3>Regulatory decision · ${d.city.name}</h3>
       <div class="stamp ${clean ? '' : 'cond'}">${clean ? 'APPROVED' : 'APPROVED WITH CONDITIONS'}</div>
       <ul class="checklist">
         <li><span class="${d.regDelay <= 3 ? 'ok' : 'no'}">${d.regDelay <= 3 ? '✓' : '!'}</span>Review delay: <b>${d.regDelay} months</b></li>
@@ -672,11 +604,12 @@
     x.fillText(state.player.trim() || 'Chief Technology Officer', W / 2, 400);
     x.font = '30px Inter, system-ui, sans-serif';
     x.fillText('completed THRESHOLD: An Emerging Tech Decision Simulation', W / 2, 465);
-    x.fillText(`as CTO of Helix Forge Industries, launching ${d.t.name} in ${d.r.name}`, W / 2, 510);
+    x.fillText(`as CTO of Helix Forge Industries, launching ${d.t.name} in ${d.city.name}`, W / 2, 510);
 
-    const tw = 220;
-    const gap = 20;
-    const startX = (W - (tw * 6 + gap * 5)) / 2;
+    const n = g.dims.length;
+    const gap = 24;
+    const tw = Math.min(260, (W - 160 - gap * (n - 1)) / n);
+    const startX = (W - (tw * n + gap * (n - 1))) / 2;
     g.dims.forEach((dim, i) => {
       const bx = startX + i * (tw + gap);
       const by = 570;
@@ -690,7 +623,7 @@
       x.font = display(96);
       x.fillText(dim.letter, bx + tw / 2, by + 110);
       x.font = display(24);
-      x.fillText(DIMS[dim.id][0].toUpperCase(), bx + tw / 2, by + 165);
+      x.fillText(GRADES[dim.id].name.toUpperCase(), bx + tw / 2, by + 165);
     });
 
     x.font = display(64);
@@ -707,26 +640,24 @@
     const { d, g } = results();
     const run = state.run;
     const lines = [
-      'THRESHOLD — An Emerging Tech Decision Simulation',
+      'THRESHOLD: An Emerging Tech Decision Simulation',
       `Player: ${state.player.trim() || '(unnamed)'}`,
       `Date: ${new Date().toISOString().slice(0, 10)}`,
       '',
       'DESIGN',
       `  Technology:   ${d.t.name}`,
-      `  Market:       ${d.r.name}`,
-      `  Release:      ${d.rel.name}`,
+      `  City:         ${d.city.name} (${d.lic.name})`,
       `  Rollout:      ${d.ro.name}`,
       `  Safeguards:   ${state.design.safeguards.map((id) => D.SAFEGUARDS[id].name).join(', ') || 'None'}`,
       `  Retrofits:    ${state.pivots.retrofits.map((id) => D.SAFEGUARDS[id].name).join(', ') || 'None'}`,
       `  Pivots:       ${state.pivots.chosen.map((id) => D.PIVOTS[id].name).join(', ') || 'None'}`,
-      `  Access fund:  ${money(state.design.community)}`,
       `  Capital:      ${money(d.capex)}   Review delay: ${d.regDelay} mo   Fine: ${money(d.fine)}`,
       '',
       'OPERATIONS',
-      ...run.ledger.map((r) => `  Y${r.year}  ${r.event} → ${r.choice}\n       revenue ${money(r.revenue)} · cash ${money(r.cash)} · trust ${Math.round(r.trust)} · regulators ${Math.round(r.regulator)} · equity ${Math.round(r.equity)}`),
+      ...run.ledger.map((r) => `  Y${r.year}  ${r.event} → ${r.choice}\n       revenue ${money(r.revenue)} · cash ${money(r.cash)} · safety ${Math.round(r.safety)} · trust ${Math.round(r.trust)} · legitimacy ${Math.round(r.legitimacy)}`),
       '',
       'SCORECARD',
-      ...g.dims.map((x) => `  ${DIMS[x.id][0].padEnd(22)} ${x.letter.padEnd(3)} (${x.score}/100)`),
+      ...g.dims.map((x) => `  ${GRADES[x.id].name.padEnd(22)} ${x.letter.padEnd(3)} (${x.score}/100)`),
       `  ${'Composite GPA'.padEnd(22)} ${g.gpa.toFixed(2)}`,
       '',
       `5-year profit/loss ${money(g.net5)} · Business value ${money(g.terminal)} · Reach ${run.reach.toFixed(1)}${d.t.reachLabel}`,
@@ -771,7 +702,7 @@
     choose: (el) => {
       const run = state.run;
       if (run.current.resolved) return;
-      const before = { cash: run.cash, trust: run.trust, regulator: run.regulator, equity: run.equity, harm: run.harm };
+      const before = { cash: run.cash, trust: run.trust, legitimacy: run.legitimacy, safety: run.safety };
       E.resolveEvent(state, Number(el.dataset.idx));
       if (!run.current.resolved) return;
       run.current.deltas = Object.fromEntries(Object.keys(before).map((k) => [k, run[k] - before[k]]));
@@ -813,12 +744,7 @@
   });
 
   document.addEventListener('input', (e) => {
-    if (e.target.id === 'community' && state.phase === 1) {
-      state.design.community = Number(e.target.value);
-      document.getElementById('community-val').textContent = money(state.design.community);
-      renderSidebar();
-      save();
-    } else if (e.target.id === 'player') {
+    if (e.target.id === 'player') {
       state.player = e.target.value;
       save();
     }

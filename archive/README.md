@@ -1,0 +1,35 @@
+# Archive
+
+Content removed from the live game during the v2 rebuild. Nothing here is loaded by the game.
+
+## `v1/`
+
+A complete snapshot of THRESHOLD v1 as of commit `eb15b1c`: `index.html`, `styles.css` and `js/`.
+It still runs on its own (open `archive/v1/index.html`), and `node archive/v1/tools/calibrate.js ref`
+still prints v1's expected-value grades and reference paths. It saves to its own `localStorage` key,
+so it does not clash with v2.
+
+Because GitHub Pages serves the whole repo, v1 is also reachable at `/archive/v1/` once deployed.
+
+## `GUIDE-v1.md`
+
+The evaluator's guide written for v1 (16 October 2026). A v2 guide will be written after Phase 6.
+
+## Removed in Phase 1 (narrow the scope)
+
+Everything below is in `v1/js/data.js` unless noted.
+
+| Removed | v1 location | Why |
+|---|---|---|
+| Catalyst Serum, Aetherium Core, MindLink | `TECHS`, `EVENTS.catalyst/aetherium/mindlink`, `LESSONS.catalyst/aetherium/mindlink` | v2 covers SENTINEL only |
+| Technology picker (Step 1) | `v1/js/ui.js` `viewDesign()` | One technology |
+| Market picker: Novara Union, Port Halcyon (as a market), Global Launch | `REGIONS` | Meridian City is fixed. Port Halcyon is now the review contractor's city |
+| Release models: Proprietary, Open release | `RELEASE` | SENTINEL is licensed to the city (fixed) |
+| Safeguards: Anti-tamper & secure supply chain, Bias & equity audit, Community consent process, Environmental review & remediation fund | `SAFEGUARDS` | Cut to five that matter for SENTINEL |
+| Concerns: equity, consent (`sovereignty`), environment | `CONCERNS` | Hidden risk model keeps safety, misuse, privacy |
+| Access & community fund slider | `COMMUNITY_MAX`, `design.community` | Decision 2: contract terms take its place |
+| Pivots: Benefit-sharing pact, Delay launch 12 months | `PIVOTS` | Decision 1 |
+| Dilemmas: Expansion Offer, The Forgotten Districts | `OPPORTUNITIES` | Decision 6 |
+| Equity meter and the Ethics & Equity grade; Regulatory Standing grade | `v1/js/engine.js` `grade()` | Folded into Legitimacy |
+| A-R-I-R box (brief) and A-R-I-R card (debrief) | `v1/js/ui.js` `viewBrief()`, `LESSONS.frameworks` | Replaced by ASU Principled Innovation in later phases |
+| `tools/calibrate.js` | now `v1/tools/calibrate.js` | Decision 8: `tests/playtest.js` replaces it in Phase 6 |

@@ -1,4 +1,4 @@
-// Usage: node tools/smoke.mjs — plays one full game in headless Chrome via CDP, saving screenshots to /tmp/threshold-shots.
+// Usage: node tools/smoke.mjs: plays one full game in headless Chrome via CDP, saving screenshots to /tmp/threshold-shots.
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync, rmSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -24,6 +24,8 @@ const send = (method, params = {}) => new Promise((r) => { const i = ++id; pendi
 const ev = async (expr) => { const r = await send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true }); if (r.result.exceptionDetails) throw new Error(expr + ' → ' + r.result.exceptionDetails.exception?.description); return r.result.result.value; };
 const click = (sel) => ev(`(() => { const el = document.querySelector(${JSON.stringify(sel)}); if (!el) throw new Error('missing ${sel.replace(/'/g, '')}'); el.click(); return true; })()`);
 let n = 0;
+const pageText = {};
+const grabText = async (name) => { pageText[name] = await ev('document.body.innerText + " " + (document.getElementById("modal-body")?.innerText || "")'); };
 const shot = async (name, full = true) => {
   await sleep(250);
   const { result: m } = await send('Page.getLayoutMetrics');
@@ -36,30 +38,36 @@ await send('Runtime.enable'); await send('Page.enable');
 await send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: OUT });
 await send('Page.navigate', { url }); await sleep(1500);
 await ev('localStorage.clear(); location.reload(); true'); await sleep(1500);
-await shot('brief');
+await shot('brief'); await grabText('brief');
 await click('[data-action=start]');
-for (const [g, v] of [['tech', 'sentinel'], ['region', 'novara'], ['release', 'licensed'], ['rollout', 'staged']]) await click(`[data-group=${g}][data-id=${v}]`);
+await grabText('design-initial');
+await click('[data-group=rollout][data-id=staged]');
 for (const s of ['killswitch', 'redteam', 'privacy']) await click(`[data-action=toggle-sg][data-id=${s}]`);
-await ev(`(() => { const el = document.getElementById('community'); el.value = 100; el.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
 await shot('design');
-await click('[data-action=lock]'); await shot('lock-modal', false);
+await click('[data-action=lock]'); await shot('lock-modal', false); await grabText('lock-modal');
 await click('[data-action=confirm-lock]');
 await click('[data-action=toggle-pivot][data-id=league]');
-await click('[data-action=toggle-retro][data-id=security]');
-await shot('oversight');
-await click('[data-action=submit-review]'); await shot('review-modal', false);
+await click('[data-action=toggle-retro][data-id=care]');
+await shot('oversight'); await grabText('oversight');
+await click('[data-action=submit-review]'); await shot('review-modal', false); await grabText('review-modal');
 await click('[data-action=begin-ops]');
 for (let y = 1; y <= 5; y++) {
   if (y === 1) await shot('year1');
+  await grabText('year' + y);
   await click('.option:not([disabled])');
+  await grabText('year' + y + '-resolved');
   if (y === 1) await shot('year1-resolved');
   await click(y < 5 ? '[data-action=next-year]' : '[data-action=to-debrief]');
 }
 await sleep(3500);
 await ev(`(() => { const el = document.getElementById('player'); el.value = 'Test Player'; el.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
-await shot('debrief');
+await shot('debrief'); await grabText('debrief');
 await click('[data-action=download-cert]'); await click('[data-action=export]'); await sleep(2000);
-const phase = await ev('JSON.parse(localStorage.getItem("threshold-sim-v1")).phase');
+const phase = await ev('JSON.parse(localStorage.getItem("threshold-sim-v2")).phase');
 console.log('final phase', phase, '| files:', readdirSync(OUT).join(', '));
 console.log(errors.length ? 'ERRORS:\n' + errors.join('\n') : 'No JS errors');
+const BANNED = /Catalyst|Aetherium|MindLink|A-R-I-R|Anticipate|Stilgoe|Novara|—/;
+const hits = Object.entries(pageText).filter(([, t]) => BANNED.test(t)).map(([k, t]) => `${k}: "${t.match(BANNED)[0]}"`);
+console.log(hits.length ? 'BANNED TEXT ON SCREEN:\n' + hits.join('\n') : `No banned text on ${Object.keys(pageText).length} screens`);
+if (errors.length || hits.length) process.exitCode = 1;
 ws.close(); chrome.kill();

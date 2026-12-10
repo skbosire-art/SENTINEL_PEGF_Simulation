@@ -1,6 +1,9 @@
 # THRESHOLD v1: Architecture Map
 
-Written in Phase 0 of the v2 rebuild, against commit `eb15b1c`. It describes the code as it is now, before any v2 changes. Line numbers refer to that commit.
+Written in Phase 0 of the v2 rebuild, against commit `eb15b1c`. It describes v1 as it was before any v2 changes, and line numbers refer to that commit. The v1 code is preserved in `archive/v1/`.
+
+**Changes since v1:**
+- **Phase 1:** one technology, a fixed city and licence, three hidden concerns, five safeguards and four pivots. Meters are now `safety`, `welfare` (hidden), `trust` and `legitimacy`. There are five grades. Copy moved to `TH.data.COPY`. The formulas in sections 4 to 6 still hold, with the region, release and fund terms fixed or removed. See `archive/README.md` for what was removed.
 
 ## 1. Files and load order
 
