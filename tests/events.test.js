@@ -240,6 +240,86 @@ check('Bringing the team in-house in Year 3 changes the contract for the rest of
   assert.ok(E.hasFlag(s.run, 'kept_team') && !E.hasFlag(s.run, 'amani_gone'));
 });
 
+// ---------- story memory (playtest feedback, Group 2) ----------
+
+check('Year 2 has a different version for each Reviewer Welfare state', () => {
+  const night = D.ARC.find((a) => a.id === 'night');
+  const texts = new Map();
+  for (const [welfare, flags, want] of [[80, [], 'steady'], [50, [], 'tired'], [25, [], 'struggling'], [10, ['amani_gone'], 'gone']]) {
+    const s = makeState();
+    s.run.year = 2;
+    s.run.welfare = welfare;
+    for (const f of flags) s.run.flags[f] = 1;
+    assert.strictEqual(E.amaniState(s.run), want);
+    const i = night.variants.findIndex((v) => E.matches(s, v.if));
+    const text = i < 0 ? night.text : night.variants[i].text;
+    assert.ok(/calls a reporter/.test(text), `${want}: gives a reason for the call`);
+    if (want === 'steady') assert.ok(!/sixth shift|hands that shake/.test(text), 'steady text does not say she is breaking');
+    texts.set(want, text);
+  }
+  assert.strictEqual(new Set(texts.values()).size, 4);
+});
+
+check('Amani\'s panel text never repeats from year to year in any state', () => {
+  const reachable = { steady: [1, 2, 3, 4, 5], tired: [1, 2, 3, 4, 5], struggling: [1, 2, 3, 4, 5], gone: [2, 3, 4, 5], placed: [3, 4, 5] };
+  for (const [st, years] of Object.entries(reachable)) {
+    const ys = D.AMANI.states[st].years;
+    assert.strictEqual(ys.length, D.YEARS, st);
+    const caps = years.map((y) => ys[y - 1].caption);
+    assert.strictEqual(new Set(caps).size, caps.length, `${st} repeats a caption`);
+    const scenes = years.map((y) => ys[y - 1].scene);
+    assert.strictEqual(new Set(scenes).size, scenes.length, `${st} repeats a scene`);
+  }
+  for (const a of D.AMANI.asides) assert.strictEqual(new Set(Object.values(a.years)).size, Object.keys(a.years).length);
+  for (const t of [...Object.values(D.AMANI.states).flatMap((x) => x.years.flatMap((y) => [y.caption, y.scene])), ...D.AMANI.asides.flatMap((a) => Object.values(a.years))]) {
+    assert.ok(!t.includes('!'), `no exclamation marks: ${t}`);
+  }
+});
+
+check('Amani reacts to the NDA, the in-house team, and how you answered her call', () => {
+  const aside = (s) => (D.AMANI.asides.find((x) => x.years[s.run.year] && E.matches(s, x.if)) || {}).years?.[s.run.year];
+  const s = makeState({ contract: { pay: 'living', cap: 'six', model: 'contractor' } });
+  s.run.year = 3;
+  assert.strictEqual(aside(s), undefined);
+  s.run.flags.met_reviewers = 2;
+  assert.ok(/clinic/.test(aside(s)));
+  s.run.flags.brought_inhouse = 3;
+  assert.ok(/badge says Helix Forge now/.test(aside(s)));
+  s.run.flags.nda_reviewers = 2;
+  assert.ok(/did not sign/.test(aside(s)));
+  const inhouse = makeState({ contract: { pay: 'living', cap: 'six', model: 'inhouse' } });
+  inhouse.run.year = 1;
+  assert.ok(/whose door/.test(aside(inhouse)));
+});
+
+check('Reviewer Welfare cannot run out before Amani\'s Year 2 call, even with the worst contract and double shifts', () => {
+  for (let seed = 1; seed < 200; seed++) {
+    const s = makeState({ seed, contract: { pay: 'market', cap: 'none', model: 'contractor' }, safeguards: [] });
+    E.beginYear(s);
+    for (let g = 0; g < 12 && !s.run.amaniCalled; g++) {
+      const ev = E.eventFor(s, s.run.current);
+      const dbl = ev.options.findIndex((o) => /double shifts/.test(o.label));
+      E.resolveEvent(s, dbl >= 0 ? dbl : available(s, ev)[0]);
+      assert.ok(s.run.welfare >= 15, `Year ${s.run.year} welfare ${s.run.welfare}`);
+      assert.ok(!E.hasFlag(s.run, 'amani_gone'), 'Amani is still there');
+      if (E.advance(s) === 'debrief') break;
+    }
+    if (s.run.amaniCalled) {
+      assert.strictEqual(s.run.current.key, 'night');
+      assert.notStrictEqual(E.amaniState(s.run), 'gone', 'Amani makes the call herself');
+    }
+  }
+});
+
+check('The Whistleblower never comes in the same year as Amani\'s call', () => {
+  for (let g = 0; g < 300; g++) {
+    play(randomState(), (s, cur) => {
+      if (cur.kind === 'opportunity' && cur.key === 'whistle') assert.notStrictEqual(s.run.year, 2);
+      return undefined;
+    });
+  }
+});
+
 // ---------- the "best option" test (v2 brief 3.4) ----------
 
 // For each story event in 150 games, estimate each option's final GPA by playing the rest of the game many

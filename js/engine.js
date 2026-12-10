@@ -159,6 +159,20 @@
     }
     if (meter === 'welfare' && delta < 0) delta *= 1 - (run.welfareShield || 0);
     const before = run[meter];
+    // Until Amani's Year 2 call, Reviewer Welfare cannot fall below a floor, so her story cannot
+    // end before it starts. Damage past the floor is not lost: it carries on, like a spill.
+    const F = D.REVIEWERS.floorUntilCall;
+    if (meter === 'welfare' && delta < 0 && !run.amaniCalled && run.year <= 2 && F != null) {
+      const floor = Math.min(before, F);
+      if (before + delta < floor) {
+        const over = floor - (before + delta);
+        run.welfare = floor;
+        const to = D.SPILL.welfare;
+        if (notes) notes.push({ from: meter, to, amount: Math.round(over), hidden: !run.welfareRevealed, floor: true });
+        adjust(run, to, -over, notes);
+        return run.welfare - before;
+      }
+    }
     const raw = before + delta;
     run[meter] = clamp(raw);
     if (raw < 0) {
@@ -171,6 +185,16 @@
   }
 
   const hasFlag = (run, f) => Object.prototype.hasOwnProperty.call(run.flags, f);
+
+  // Amani's state, from Reviewer Welfare and flags. `amani_gone` never clears.
+  function amaniState(run) {
+    const T = D.AMANI.thresholds;
+    if (hasFlag(run, 'amani_gone')) return hasFlag(run, 'amani_placed') ? 'placed' : 'gone';
+    if (run.welfare >= T.steady) return 'steady';
+    if (run.welfare >= T.tired) return 'tired';
+    if (run.welfare >= T.struggling) return 'struggling';
+    return 'gone';
+  }
   function setFlag(run, f) {
     if (!hasFlag(run, f)) run.flags[f] = run.year;
   }
@@ -355,6 +379,8 @@
       pivot: (v) => state.pivots.chosen.includes(v),
       ruling: (v) => (ctx.ruling || rulingFor(run)) === v,
       launched: (v) => launchedIn(run) === v,
+      amani: (v) => amaniState(run) === v,
+      notYear: (v) => run.year !== v,
       any: (v) => v.some((x) => matches(state, x, ctx)),
     };
     return Object.entries(cond).every(([k, v]) => {
@@ -470,9 +496,12 @@
       applyEffect(state, ev.pre, notes);
       fallout = Object.fromEntries(Object.entries(before).map(([k, v]) => [k, Math.round(v - run[k])]));
     }
-    if (ev.reveals === 'welfare' && !run.welfareRevealed) {
-      run.welfareRevealed = true;
-      run.yearInfo.revealed = true;
+    if (ev.reveals === 'welfare') {
+      run.amaniCalled = true; // her Year 2 call: from here on, Reviewer Welfare has no floor
+      if (!run.welfareRevealed) {
+        run.welfareRevealed = true;
+        run.yearInfo.revealed = true;
+      }
     }
     cur.order = cur.kind === 'tripwire' ? ev.options.map((_, i) => i) : shuffled(run, ev.options.length);
     run.current = { ...cur, fallout, notes, resolved: false };
@@ -747,7 +776,7 @@
     clamp, emptyDesign, emptyPivots, missing, isComplete, safeguardIds, contractTerms, capexOf, derive,
     pressureLabel, riskLabel, tripwireRule,
     startRun, beginYear, eventFor, optionAvailable, resolveEvent, nextStep, advance, finishRun,
-    applyEffect, hasFlag, matches, rulingFor,
+    applyEffect, hasFlag, matches, rulingFor, amaniState,
     grade, letter, piMoments,
   };
 })();

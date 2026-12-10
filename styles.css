@@ -372,14 +372,15 @@ ul.spill li { font-family: var(--mono); font-size: 0.78rem; background: #fff1f2;
 .amani.strip .quiet-head { display: inline; margin: 0 0.6rem 0 0; font-size: 0.7rem; }
 .amani.strip .caption-box { display: inline; border: 0; padding: 0; background: none; margin: 0; }
 .amani.strip .caption-box blockquote, .amani.strip .amani-caption { display: inline; font-size: 0.8rem; }
-.amani.strip .caption-box figcaption, .amani.strip .amani-scene, .amani.strip .amani-reveal { display: none; }
+.amani.strip .caption-box figcaption, .amani.strip .amani-scene, .amani.strip .amani-reveal, .amani.strip .amani-aside { display: none; }
 .amani.strip.larger { padding: 1rem 1.25rem; }
 .amani.strip.larger .quiet-head { display: block; margin-bottom: 0.5rem; }
 .amani.strip.larger .caption-box { display: block; border: var(--quiet-line); padding: 0.6rem 0.9rem; background: var(--quiet-paper); margin: 0.5rem 0; }
 .amani.strip.larger .caption-box blockquote { display: block; font-size: 0.9rem; }
-.amani.strip.larger .caption-box figcaption, .amani.strip.larger .amani-scene { display: block; }
+.amani.strip.larger .caption-box figcaption, .amani.strip.larger .amani-scene, .amani.strip.larger .amani-aside { display: block; }
 .amani .quiet-art { width: min(180px, 45%); margin-bottom: 0.75rem; }
 .amani-caption { margin: 0.35rem 0 0; font-size: 0.95rem; }
+.amani-aside { margin: 0.35rem 0 0; font-size: 0.9rem; color: var(--quiet-ink); }
 .amani-scene { margin: 0.3rem 0 0; font-size: 0.8rem; color: var(--quiet-muted); font-style: italic; }
 .amani-reveal { margin: 0 0 0.75rem; font-size: 0.88rem; border-left: 3px solid var(--quiet-border); padding-left: 0.6rem; }
 

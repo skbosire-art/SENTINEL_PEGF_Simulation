@@ -110,7 +110,7 @@
   function noteList(notes) {
     if (!notes || !notes.length) return '';
     const R = C.rollout;
-    return `<ul class="spill">${notes.map((n) => `<li>${fill(n.hidden ? R.spillHidden : R.spill, { from: METER_NAMES[n.from], to: METER_NAMES[n.to], amount: n.amount })}</li>`).join('')}</ul>`;
+    return `<ul class="spill">${notes.map((n) => `<li>${fill(n.floor ? (n.hidden ? R.floorHidden : R.floor) : n.hidden ? R.spillHidden : R.spill, { from: METER_NAMES[n.from], to: METER_NAMES[n.to], amount: n.amount })}</li>`).join('')}</ul>`;
   }
 
   // ---------- stakeholders ----------
@@ -389,13 +389,17 @@
     </section>`;
   }
 
-  function amaniState(run) {
-    const T = D.AMANI.thresholds;
-    if (E.hasFlag(run, 'amani_gone')) return E.hasFlag(run, 'amani_placed') ? 'placed' : 'gone';
-    if (run.welfare >= T.steady) return 'steady';
-    if (run.welfare >= T.tired) return 'tired';
-    if (run.welfare >= T.struggling) return 'struggling';
-    return 'gone';
+  const amaniState = (run) => E.amaniState(run);
+
+  // This year's panel text for Amani's state, plus one line that reacts to what happened to her.
+  function amaniYear(run, st) {
+    const A = D.AMANI;
+    const years = A.states[st].years;
+    const s = years[Math.min(run.year, years.length) - 1] || years[0];
+    const aside = A.states[st].firstPerson
+      ? A.asides.find((x) => x.years[run.year] && E.matches(state, x.if))
+      : null;
+    return { caption: s.caption, scene: s.scene, aside: aside ? aside.years[run.year] : '' };
   }
 
   // Amani's panel. Years 1 and 2: a thin strip at the foot of the page, easy to miss (larger if the
@@ -403,9 +407,9 @@
   function amaniPanel(run, size) {
     const A = D.AMANI;
     const st = amaniState(run);
-    const s = A.states[st];
+    const s = { ...A.states[st], ...amaniYear(run, st) };
     const time = A.times[(run.year - 1) % A.times.length];
-    const firstPerson = st !== 'gone' && st !== 'placed';
+    const firstPerson = A.states[st].firstPerson;
     return renderPanel({
       register: 'quiet',
       cls: `amani ${size}`,
@@ -416,7 +420,7 @@
       noArt: size === 'strip',
       intro: run.yearInfo.revealed ? `<p class="amani-reveal">${A.reveal}</p>` : '',
       caption: firstPerson ? { who: A.name, text: s.caption } : null,
-      body: `${firstPerson ? '' : `<p class="amani-caption">${s.caption}</p>`}<p class="amani-scene">${s.scene}</p>`,
+      body: `${firstPerson ? '' : `<p class="amani-caption">${s.caption}</p>`}${s.aside ? `<p class="amani-aside">${s.aside}</p>` : ''}<p class="amani-scene">${s.scene}</p>`,
     });
   }
 

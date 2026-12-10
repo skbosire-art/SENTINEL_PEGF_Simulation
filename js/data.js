@@ -35,6 +35,7 @@ TH.data = {
   CONTRACTOR: { name: 'Tidewell Data Services', city: 'Port Halcyon', reviewers: 260 },
   REVIEWERS: {
     welfareBase: 35, // before contract terms and the care program
+    floorUntilCall: 20, // until Amani's Year 2 call, welfare cannot drop below this (or its start, if lower); extra damage carries to Legitimacy
   },
 
   // Investor patience is a business number, not a grade. Below 0 the board cuts funding.
@@ -295,8 +296,28 @@ TH.data = {
       title: 'Port Halcyon, 2:47 a.m.',
       caption: { who: 'Amani', text: 'I waited in the car park until my hands were still. Then I made the call.' },
       text: 'Amani walks out of the Tidewell building after her sixth shift in a row and calls a reporter at the Daily Clarion. She does not describe the footage. She describes the people: colleagues who cannot sleep, hands that shake, chairs that are empty now. "We are the reason SENTINEL can see," she says. "Nobody sees us."',
+      // One version for each Reviewer Welfare state. Each gives Amani a reason to call. Struggling is the text above.
       variants: [
-        { if: { flag: 'amani_gone' }, text: 'Amani left Tidewell last year. Tonight she calls a reporter at the Daily Clarion. She does not describe the footage. She describes the people she left behind: colleagues who cannot sleep, hands that shake, chairs that are empty now. "We are the reason SENTINEL can see," she says. "Nobody sees us."' },
+        {
+          if: { amani: 'gone' },
+          caption: { who: 'Amani', text: 'I do not work there anymore. That is why I can say it.' },
+          text: 'Amani left her job at the review center a few weeks ago. Tonight she calls a reporter at the Daily Clarion. She does not describe the footage. She describes the people she left behind: colleagues who cannot sleep, hands that shake, chairs that are empty now. "We are the reason SENTINEL can see," she says. "Nobody sees us."',
+        },
+        {
+          if: { amani: 'steady', safeguard: 'care' },
+          caption: { who: 'Amani', text: 'It works. That is exactly why I want it in writing.' },
+          text: 'Amani finishes her shift on time, as she has every night this year. Her team has a care program, and it helps. But it is not in the contract. One budget meeting could end it. Tonight she calls a reporter at the Daily Clarion. She does not describe the footage. She describes what works. "Write it into the contract," she says. "For us, and for every review team in Port Halcyon."',
+        },
+        {
+          if: { amani: 'steady' },
+          caption: { who: 'Amani', text: 'My shift ended on time. I still sat in the car a long while before I made the call.' },
+          text: 'Amani finishes her shift on time, as she has every night this year. Her team has fair hours and someone to talk to. Other review teams in Port Halcyon do not. Tonight she calls a reporter at the Daily Clarion. She does not describe the footage. She describes the teams on other contracts: longer nights, no breaks, nobody to call. "We got fair terms because one company chose to give them," she says. "That should not be luck."',
+        },
+        {
+          if: { amani: 'tired' },
+          caption: { who: 'Amani', text: 'I am tired, not broken. I want it said while that is still true.' },
+          text: 'Amani walks out of the review center after another long night. Her team is tired. Two people quit this month, and nobody has replaced them. Tonight she calls a reporter at the Daily Clarion. She does not describe the footage. She describes the people: colleagues who sleep through their days off, a break room nobody has time to use. "We are not broken yet," she says. "I am calling now, so we never get there."',
+        },
       ],
       options: [
         {
@@ -334,7 +355,7 @@ TH.data = {
       options: [
         {
           label: 'Bring the team in-house', pi: { did: 'you brought the team in-house', shows: ['empathy', 'courage'] }, kindest: true,
-          effect: { setContract: { model: 'inhouse' }, cash: -40, welfare: 12, legitimacy: 6, patience: -6, flag: 'kept_team' },
+          effect: { setContract: { model: 'inhouse' }, cash: -40, welfare: 12, legitimacy: 6, patience: -6, flag: ['kept_team', 'brought_inhouse'] },
           outcome: 'All 260 reviewers get Helix Forge badges. Your costs go up for good. So does their trust in you.',
           variants: [
             { if: { model: 'inhouse' }, label: 'Keep the in-house team', pi: { did: 'you kept the in-house team', shows: ['empathy', 'courage'] }, effect: { welfare: 5, legitimacy: 3, patience: -8, flag: 'kept_team' }, outcome: 'You tell the board no. The team stays. The board writes your answer down.' },
@@ -502,6 +523,7 @@ TH.data = {
     },
     {
       id: 'whistle', kind: 'opportunity', register: 'public', sfx: 'PSST...',
+      when: { notYear: 2 }, // never in the same year as Amani's call
       title: 'The Whistleblower',
       text: 'A senior engineer files an internal report. A known flaw is being ignored to hit launch targets.',
       options: [
@@ -611,13 +633,108 @@ TH.data = {
     name: 'Amani',
     thresholds: { steady: 60, tired: 40, struggling: 15 },
     times: ['11:40 p.m.', '2:47 a.m.', '1:15 a.m.', '3:30 a.m.', '5:10 a.m.'],
+    // One entry per year. First-person states are in Amani's words; gone and placed are told about her.
     states: {
-      steady: { art: 'tray', caption: 'Shift 3 of 6. I take my break on time. I call my sister and we laugh about something small.', scene: 'A lunch tray. A phone propped against a water bottle.' },
-      tired: { art: 'screen', caption: 'Shift 5 of 6. Two more hours. I write the count on my hand so I do not lose track.', scene: 'A face lit blue by a monitor. A clock on the wall.' },
-      struggling: { art: 'hands', caption: 'Shift 6 of 6. I stopped counting the videos. My tea went cold an hour ago.', scene: 'Hands resting on a keyboard. An untouched cup.' },
-      gone: { art: 'chair', caption: 'Amani left Tidewell. Her badge sits in a tray by the front desk. Someone new starts on Monday.', scene: 'An empty chair. A screen still glowing.' },
-      placed: { art: 'window', caption: 'Amani started a new job at the harbor office. She sends a photo of a window with the sea in it.', scene: 'An empty chair. A postcard pinned above the screen.' },
+      steady: {
+        art: 'tray', firstPerson: true,
+        years: [
+          { caption: 'Break at eleven, on time. I call my sister and we laugh about something small.', scene: 'A lunch tray. A phone propped against a water bottle.' },
+          { caption: 'My shift ended on time tonight. Other teams in this city are still working. I keep thinking about them.', scene: 'A car park under one streetlight. A phone, screen up.' },
+          { caption: 'My name was in the paper. My mother cut it out and put it on the fridge. I still come in every night.', scene: 'A locker door, open. A newspaper clipping taped inside.' },
+          { caption: 'A new reviewer asked me how I manage. I told her: take every break, and talk to someone after.', scene: 'Two chairs pulled close at a break table. Two cups of tea.' },
+          { caption: 'The sun is coming up as I leave. Five years of this. Most of my team is still here, and that is not nothing.', scene: 'A glass door. Morning light on the floor.' },
+        ],
+      },
+      tired: {
+        art: 'screen', firstPerson: true,
+        years: [
+          { caption: 'Two more hours. I write the count on my hand so I do not lose track.', scene: 'A face lit blue by a monitor. A clock on the wall.' },
+          { caption: 'Another long night. I sat in the car before I made the call. My hands were cold, not shaking. Not yet.', scene: 'A car park. A phone held in both hands.' },
+          { caption: 'After the story, they gave us a longer break. It helped for a month. Then the queue grew again.', scene: 'A break room with a new sign on the wall. The chairs are empty.' },
+          { caption: 'I sleep in the afternoons now. My sister says I talk less. She is right.', scene: 'Curtains drawn against the daylight. An alarm clock set for ten at night.' },
+          { caption: 'I am saving for an accounting course. Every shift is one more step toward it.', scene: 'A notebook with sums in the margin. A pen resting on it.' },
+        ],
+      },
+      struggling: {
+        art: 'hands', firstPerson: true,
+        years: [
+          { caption: 'I stopped counting the clips. My tea went cold an hour ago.', scene: 'Hands resting on a keyboard. An untouched cup.' },
+          { caption: 'Sixth shift in a row. My hands would not stop. I waited until they did, and then I called.', scene: 'A car park at night. Hands on a steering wheel.' },
+          { caption: 'People know my name now. It did not make the nights shorter.', scene: 'A dark kitchen. A phone face down on the table.' },
+          { caption: 'I missed my sister\'s birthday. I was asleep. I am always asleep or here.', scene: 'A birthday card on the counter, still in its envelope.' },
+          { caption: 'The doctor wrote one word on a form: rest. I folded it into my pocket and came to work.', scene: 'A folded paper in a coat pocket. A badge clipped beside it.' },
+        ],
+      },
+      gone: {
+        art: 'chair', firstPerson: false,
+        years: [
+          { caption: 'Amani left the review center. Her badge sits in a tray by the front desk. Someone new starts on Monday.', scene: 'An empty chair. A screen still glowing.' },
+          { caption: 'Amani left the review center this year. Her badge sits in a tray by the front desk. Someone new starts on Monday.', scene: 'An empty chair. A screen still glowing.' },
+          { caption: 'Amani\'s old desk has a new name card on it. Her old team still talks about the night she called the paper.', scene: 'A desk with a fresh name card. A plant someone keeps watering.' },
+          { caption: 'Amani works early mornings at a bakery now. She does not talk about the review work. She keeps her phone face down.', scene: 'Flour on a counter. An apron on a hook.' },
+          { caption: 'A new reviewer finds a note taped inside a drawer: "Take every break." Nobody remembers who wrote it.', scene: 'An open drawer. A small paper note.' },
+        ],
+      },
+      placed: {
+        art: 'window', firstPerson: false,
+        years: [
+          { caption: 'Amani started a new job at the harbor office. She sends her old team a photo of a window with the sea in it.', scene: 'An empty chair. A postcard pinned above the screen.' },
+          { caption: 'Amani started a new job at the harbor office. She sends her old team a photo of a window with the sea in it.', scene: 'An empty chair. A postcard pinned above the screen.' },
+          { caption: 'Amani started a new job at the harbor office. She sends her old team a photo of a window with the sea in it.', scene: 'An empty chair. A postcard pinned above the screen.' },
+          { caption: 'Amani is learning the shipping schedules. She says the hardest part is sleeping at night again. She is getting better at it.', scene: 'A dark bedroom. An alarm set for seven in the morning.' },
+          { caption: 'Amani helps two of her old colleagues apply at the harbor office. One of them gets the job.', scene: 'Dawn over the harbor. Two coffee cups on a windowsill.' },
+        ],
+      },
     },
+    // One extra line in Amani's own words, reacting to what happened to her. The first match wins.
+    // Only shown for first-person states, and only in the years listed.
+    asides: [
+      {
+        if: { flag: 'nda_reviewers' }, // she refused the NDA
+        years: {
+          2: 'They offered us money to stop talking. Most of my team signed. I did not.',
+          3: 'I am the one who did not sign. Some days that feels brave. Some days it feels lonely.',
+          4: 'My lawyer says the court wants to hear from people who did not sign. I said I will go.',
+          5: 'I still have the paper they wanted me to sign. I keep it in a drawer, blank.',
+        },
+      },
+      {
+        if: { flag: 'brought_inhouse' }, // the team went in-house in Year 3
+        years: {
+          3: 'My badge says Helix Forge now. Same desk, same chair. It feels different anyway.',
+          4: 'The court case is about who we work for. For us, that question is already answered.',
+          5: 'We wrote the break rules for the new teams ourselves.',
+        },
+      },
+      {
+        if: { model: 'inhouse' }, // in-house from the start
+        years: {
+          1: 'My badge says Helix Forge. When something is wrong, I know whose door to knock on.',
+          2: 'I work for Helix Forge. When I called the paper, I was talking about my own company.',
+          3: 'Other review teams in Port Halcyon are closing. Ours is not. People ask me why.',
+          4: 'The court case is about who employs reviewers. I already know who employs me.',
+          5: 'I trained three new hires this month. They all got the same badge I did.',
+        },
+      },
+      {
+        if: { flag: 'met_reviewers' }, // the CTO came after she went to the press
+        years: {
+          2: 'After the story ran, the CTO flew in and sat with the night shift. Nobody from the top had done that before.',
+          3: 'The clinic is open on Thursdays. I went twice. It helps to say things out loud.',
+          4: 'Someone from Helix Forge still checks in every month.',
+          5: 'The clinic has a waiting list now. That means people are using it.',
+        },
+      },
+      {
+        if: { flag: 'ignored_reviewers' }, // the company said they were not its employees
+        years: {
+          2: 'After the story ran, Helix Forge said we are not their employees. I read it on my phone in the car park.',
+          3: 'They said we are not theirs. Their name is still on every screen I look at.',
+          4: 'The court is deciding who we belong to. I already know who never called.',
+          5: 'Nobody from Helix Forge ever came. We stopped expecting them to.',
+        },
+      },
+    ],
     // Year 6: where Amani is now, by her final state.
     epilogue: {
       steady: 'Amani still works the morning shift. She trains the new reviewers now. She tells them to take their breaks on time.',
@@ -761,6 +878,8 @@ TH.data = {
       meters: { safety: 'Public safety', welfare: 'Reviewer Welfare', trust: 'Trust', legitimacy: 'Legitimacy', patience: 'investor patience' },
       spill: '{from} already at 0: {amount} damage carried to {to}.',
       spillHidden: 'Something you cannot see hit zero: {amount} damage carried to {to}.',
+      floor: '{from} is near its limit: {amount} more damage carried to {to}.',
+      floorHidden: 'Something you cannot see is near its limit: {amount} damage carried to {to}.',
       stalled: 'Trust is below 15. Nobody new wants SENTINEL, so growth has stopped.',
       unprotected: 'SENTINEL is not running yet, so Meridian is still unprotected. Public Safety {amount}.',
       defunded: 'Investor patience ran out. The board has cut your funding.',
