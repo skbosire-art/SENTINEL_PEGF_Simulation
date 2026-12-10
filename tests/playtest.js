@@ -113,6 +113,9 @@ add('No real company or person names in js/', nameHits.length === 0, nameHits.sl
 const dashHits = [];
 for (const f of [...jsFiles, 'index.html']) read(f).split('\n').forEach((l, i) => { if (l.includes('—')) dashHits.push(`${f}:${i + 1}`); });
 add('No em dashes in player-facing copy', dashHits.length === 0, dashHits.slice(0, 5).join(', ') || 'js/ and index.html');
+const piHits = [];
+for (const f of [...jsFiles, 'index.html']) read(f).split('\n').forEach((l, i) => { if (!/^\s*\/\//.test(l) && /principled innovation|character asset/i.test(l)) piHits.push(`${f}:${i + 1}`); });
+add('No framework names (Principled Innovation, character assets) in player-facing copy', piHits.length === 0, piHits.slice(0, 5).join(', ') || 'js/ and index.html, comments excluded');
 
 if (BROWSER) {
   const res = spawnSync(process.execPath, [path.join(ROOT, 'tools', 'smoke.mjs')], { encoding: 'utf8', timeout: 240000 });

@@ -995,7 +995,7 @@
       '',
       `Cash ${money(run.cash)} · 5-year profit/loss ${money(g.net5)} · Business value ${money(g.terminal)} · Investor patience ${Math.round(run.patience)} · Cities served ${run.cities}`,
       '',
-      'PRINCIPLED INNOVATION MOMENTS',
+      'WHAT YOUR CHOICES SHOWED',
       ...E.piMoments(state).map((m) => `  ${m.where}: ${m.did}.${m.shows.length ? ' Showed ' + m.shows.map((v) => D.PI.values[v]).join(', ') + '.' : ''}${m.skips.length ? ' Skipped ' + m.skips.map((v) => D.PI.values[v]).join(', ') + '.' : ''}`),
       '',
       'IN YOUR OWN WORDS',

@@ -119,8 +119,8 @@ const filesOk = downloads.includes('threshold-certificate.png') && downloads.inc
 console.log(filesOk ? 'Certificate and results downloaded' : 'DOWNLOAD MISSING: ' + downloads.join(', '));
 const wordsOk = /I wanted to hear from the people closest to the risk\./.test(pageText.debrief) && /You did not write a reason\./.test(pageText.debrief);
 console.log(wordsOk ? 'Reflections come back in the debrief (written and blank)' : 'REFLECTIONS MISSING FROM THE DEBRIEF');
-const debriefOk = /Principled Innovation map/.test(pageText.debrief) && /ISSUE #5/i.test(pageText.debrief) && /The real world/.test(pageText.debrief) && !/Reference path/i.test(pageText.debrief);
-console.log(debriefOk ? 'Debrief has the Issue #5 epilogue, PI map and real-world section, and no reference path' : 'DEBRIEF SECTIONS WRONG');
+const debriefOk = /What your choices showed/.test(pageText.debrief) && !/Principled Innovation/i.test(pageText.debrief) && /ISSUE #5/i.test(pageText.debrief) && /The real world/.test(pageText.debrief) && !/Reference path/i.test(pageText.debrief);
+console.log(debriefOk ? 'Debrief has the Issue #5 epilogue, "What your choices showed" and real-world section, and no reference path' : 'DEBRIEF SECTIONS WRONG');
 const noteOk = /This simulation includes themes of workplace trauma\. It does not show violent content\./.test(pageText.brief);
 console.log(noteOk ? 'Content note shown on the Brief' : 'CONTENT NOTE MISSING FROM THE BRIEF');
 const shuffledSeen = orders.some((o) => o.length === 3 && o !== '012');

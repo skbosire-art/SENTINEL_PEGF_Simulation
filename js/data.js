@@ -629,7 +629,8 @@ TH.data = {
     reveal: 'A reporter\'s story about Tidewell is going around Meridian. For the first time, you can see how the reviewers are doing.',
   },
 
-  // Principled Innovation map (v2 5.2). Moments come from the player's choices: options carry
+  // "What your choices showed" in the debrief (v2 5.2). No framework names in player copy.
+  // Moments come from the player's choices: options carry
   // `pi: { did, shows, skips }`, and the design rules below cover Phase I and II.
   PI: {
     values: {
@@ -637,10 +638,10 @@ TH.data = {
       humility: 'Humility', truth: 'Truth-seeking', reflection: 'Reflection', courage: 'Courage', resilience: 'Resilience',
     },
     quadrants: [
-      { id: 'moral', name: 'Moral', values: ['fairness', 'honesty', 'empathy'] },
-      { id: 'civic', name: 'Civic', values: ['inclusivity', 'perspective'] },
-      { id: 'intellectual', name: 'Intellectual', values: ['humility', 'truth', 'reflection'] },
-      { id: 'performance', name: 'Performance', values: ['courage', 'resilience'] },
+      { id: 'moral', name: 'How you treated people', values: ['fairness', 'honesty', 'empathy'] },
+      { id: 'civic', name: 'Who you made room for', values: ['inclusivity', 'perspective'] },
+      { id: 'intellectual', name: 'Facing the unknown', values: ['humility', 'truth', 'reflection'] },
+      { id: 'performance', name: 'How you held up under pressure', values: ['courage', 'resilience'] },
     ],
     design: [
       { if: { listened: 'reviewers' }, where: 'Listen First', did: 'you met the Port Halcyon reviewers', shows: ['perspective'] },
@@ -717,7 +718,7 @@ TH.data = {
         ['PH-I · DESIGN', 'Listen to three groups first. Then set the rollout speed, safeguards and reviewer contract, and write one or two tripwires.'],
         ['PH-II · OVERSIGHT', 'Regulators, heroes, investors, communities and villains react. Choose pivots. Safeguards added now cost 1.5×.'],
         ['PH-III · ROLLOUT', 'Five years, one at a time. Incidents come from the risks you left open. Every crisis needs a decision.'],
-        ['PH-IV · DEBRIEF', 'Letter grades, a map of the values your choices showed, and the real-world cases behind your dilemmas.'],
+        ['PH-IV · DEBRIEF', 'Letter grades, what your choices showed, and the real-world cases behind your dilemmas.'],
       ],
       contentNote: 'This simulation includes themes of workplace trauma. It does not show violent content.',
       gradedNote: 'There is no perfect score. Every choice trades one grade against another. That is the point.',
@@ -776,8 +777,8 @@ TH.data = {
       issueTitleEnded: 'It ended early…',
       amaniTitle: 'Port Halcyon, Year 6',
       businessLine: 'Business',
-      piTitle: 'Your Principled Innovation map',
-      piIntro: 'Each moment below is a choice you made, sorted by the kind of character it showed or skipped.',
+      piTitle: 'What your choices showed',
+      piIntro: 'Each line below is something you did. The tags show what it showed, or what it skipped.',
       showed: 'showed',
       skipped: 'skipped',
       piEmpty: 'No moments here.',
