@@ -326,6 +326,12 @@ These answer the open questions in `docs/ARCHITECTURE.md` section 9. Where they 
 13. **The review contractor** is called **Tidewell Data Services**.
 14. **The Phase I sidebar** shows only capital committed and a "What you heard" panel. All projections are revealed in Phase II.
 
+## Decisions (agreed during Phase 5, 10 December 2026)
+
+15. **Business is a fifth grade.** The Composite GPA averages Public Safety, Reviewer Welfare, Trust, Legitimacy and Business. Business combines cash and the value of the business, investor patience and cities served. Innovation & Impact and Financial Health are folded into it.
+16. **PI quadrants:** Moral (fairness, honesty, empathy), Civic (inclusivity, perspective taking), Intellectual (humility, truth-seeking, reflection), Performance (courage, resilience).
+17. **Reflections are one sentence, with no value pick.** The PI map is built from the player's choices only.
+
 Implementation calls made in Phase 2 (open to change):
 
 - Listen First is binding: the three meetings are held (locked) before the rest of the design opens, so players cannot preview all six groups.
@@ -357,4 +363,17 @@ Implementation calls made in Phase 4 (open to change):
 - **The Year 2 takeover** hides the year header, ledger and sidebar until the player continues. The Restart button stays.
 - **Threat detection accuracy** is display only and changes no grade. It is computed from hours of footage labeled by people: 260 reviewers (380 if you delayed to hire), hours per day set by the footage cap, more in a double-shift year, less once synthetic footage or automated labeling takes over part of the work. The total hours are shown only at the debrief.
 - **Layout breakpoint** for the single-column layout moved from 1000px to 900px to match the compact telemetry bar.
+
+Implementation calls made in Phase 5 (open to change):
+
+- **Reflections are optional.** The three sentence boxes (after lock-in, after the Year 2 event, before the debrief) can be left empty. The debrief says "You did not write a reason" where they are.
+- **Months before launch cost Public Safety** (9 points a year, shown each year). The Backlog already says every month of delay leaves Meridian unprotected; this makes that true in the model, and it is what keeps "always kindest" below thoughtful play. A cautious rollout now tops out around 2.7.
+- **The clean-year bonus** (+3 Trust, +2.5 Legitimacy for a year with a dilemma instead of an incident) only applies once SENTINEL is running. Before launch, no year can be clean.
+- **Business value** counts the final year's profit four times (was 2.5), so a sustainable business is worth more than a quick one.
+- **Tuning results** (`node tools/tune.js`): reckless 0.14, always kindest 2.74, thoughtful 3.34, best of any strategy 3.34. Kindest choices with a random design average about 1.9.
+- **"Always kindest"** uses the nicest design as well as the kindest options (cautious, every safeguard, premium in-house contract). It is the strongest version of "nice with no reasoning".
+- **The PI map** tags every option in the five story events, most public events and secrets, and Phase I and II choices (who you listened to, pay, red-team testing, the care program, lobbying, the safety case, tripwires). Some options are left untagged when no value clearly applies.
+- **Three strong paths:** Own the work (staged, premium, in-house), Contract with care (staged, living wage, four hours, contractor plus every safeguard), Move fast, carefully (moonshot, premium, standards). Each averages 3.0 or more when played thoughtfully (`tests/scoring.test.js`).
+- **The debrief order:** the Issue #5 epilogue (GPA, Year 6 scandals, where Amani is now), the scorecard, telemetry, PI map, your own words, tripwires, moments, strong paths, then the plain documentary section (your real-world case placeholder, the other parallels, discussion questions), then the certificate.
+- **The other real-world parallels** (UN talks, EU AI Act, San Francisco, Collingridge, dual use) moved into the documentary section under your case.
 

@@ -20,7 +20,8 @@ const stage = (spec) => c.ev(`(() => {
   const design = { ...E.emptyDesign(), listened: spec.listened || ['residents', 'league', 'regulators'], listenLocked: true,
     rollout: 'staged', safeguards: ['killswitch'], contract: spec.contract || { pay: 'living', cap: 'six', model: 'standards' },
     tripwires: [{ metric: 'trust', dir: 'below', value: 30, action: 'report' }] };
-  const st = { v: ${5}, phase: spec.phase == null ? 3 : spec.phase, seed: 11, design, pivots: { chosen: [], retrofits: [] }, run: null, player: '' };
+  const st = { v: 6, phase: spec.phase == null ? 3 : spec.phase, seed: 11, design, pivots: { chosen: [], retrofits: [] }, run: null, player: '', reflections: { lock: spec.words ? 'Listen first, then decide.' : '', night: '', end: '' }, counted: true };
+  if (spec.plays) localStorage.setItem('threshold-sim-plays', String(spec.plays));
   if (st.phase >= 3) {
     st.run = E.startRun(st);
     E.beginYear(st);
@@ -66,7 +67,8 @@ const screens = [
   { name: 'amani-strip', year: 1 },
   { name: 'amani-strip-larger', year: 1, listened: ['reviewers', 'league', 'regulators'] },
   { name: 'amani-open', year: 3 },
-  { name: 'debrief', phase: 4, year: 5 },
+  { name: 'debrief', phase: 4, year: 5, plays: 1 },
+  { name: 'debrief-second-play', phase: 4, year: 5, plays: 2, words: true },
 ];
 
 const problems = [];

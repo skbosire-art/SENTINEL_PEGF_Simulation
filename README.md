@@ -17,7 +17,7 @@ network, through four phases in Meridian City:
 | **PH-I Design** | Listen to three of six groups first. Then set the rollout speed, choose safeguards, set the Port Halcyon reviewer contract, and write one or two tripwires. |
 | **PH-II Oversight** | Stakeholders react. Regulators set a review delay and fine based on your worst open risk. Choose pivots or retrofit safeguards at 1.5× cost. |
 | **PH-III Rollout** | Five years, each with one story event (The Backlog, Port Halcyon at 2:47 a.m., The Exit, The Ruling, Every City Wants One) and one public event. Incidents come from the risks you left open, once SENTINEL has launched. Options are shuffled. Secrets can come back, tripwires fire, and floors bite: Legitimacy at 0 grounds SENTINEL, and investor patience below 0 ends the game. |
-| **PH-IV Debrief** | Letter grades for Innovation & Impact, Public Safety, Reviewer Welfare, Trust, Legitimacy and Financial Health, a Year 6 epilogue, real-world parallels, discussion questions, certificate and results export. |
+| **PH-IV Debrief** | An Issue #5 epilogue, letter grades for Public Safety, Reviewer Welfare, Trust, Legitimacy and Business, a Principled Innovation map built from your choices, your own reflections, three strong paths (from the second playthrough), a plain real-world section, discussion questions, certificate and results export. |
 
 Plan on about 20 minutes.
 
@@ -64,6 +64,8 @@ panels (Port Halcyon) are grayscale with no sound effects. Quiet colors are CSS 
 node tools/fuzz.js 3000       # thousands of random games: invariants, GPA spread, incident rates
 node tests/systems.test.js    # Listen First, tripwires, echoes, floors and spill-over
 node tests/events.test.js     # the five-year arc, the event pool, variants, shuffled options, "best option" share
+node tests/scoring.test.js    # grades, target GPAs per strategy, strong paths, PI map, real-world placeholder
+node tools/tune.js 400        # GPA by scripted strategy against the brief's targets
 node tools/smoke.mjs          # full playthrough in headless Chrome, screenshots in /tmp/threshold-shots
 node tools/shots.mjs          # every event at 1280px and 390px, quiet-style and WCAG contrast checks
 ```
@@ -73,4 +75,5 @@ node tools/shots.mjs          # every event at 1280px and 390px, quiet-style and
 All characters, companies and places are original. Nothing uses Marvel or other third-party IP.
 The model's numbers are simplified for teaching and are not forecasts. The real-world cases in the
 debrief (autonomous weapons talks at the UN, the EU AI Act, San Francisco's facial recognition ban,
-and the Collingridge dilemma) are summarized in `js/data.js` under `LESSONS`.
+and the Collingridge dilemma) are summarized in `js/data.js` under `LESSONS`. The main real-world
+case (`COPY.debrief.realWorld`) is a placeholder until the author supplies it.

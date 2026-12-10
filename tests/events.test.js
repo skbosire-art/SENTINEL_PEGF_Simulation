@@ -5,11 +5,13 @@ const ctx = { window: {} }; vm.createContext(ctx);
 for (const f of ['data.js', 'engine.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8').replace(/window\.TH = window\.TH \|\| \{\};/, 'var TH = window.TH = {};'), ctx);
 const { engine: E, data: D } = ctx.window.TH;
 
-// Seeded Math.random replacement so this file gives the same answer every run.
+// Seeded Math.random replacement (mulberry32) so this file gives the same answer every run.
 let seedJs = 12345;
 function rnd() {
-  seedJs = (seedJs * 1103515245 + 12345) & 0x7fffffff;
-  return seedJs / 0x80000000;
+  seedJs = (seedJs + 0x6d2b79f5) | 0;
+  let t = Math.imul(seedJs ^ (seedJs >>> 15), seedJs | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 }
 const pick = (a) => a[Math.floor(rnd() * a.length)];
 const sub = (a) => a.filter(() => rnd() < 0.4);
@@ -89,7 +91,7 @@ check('The arc has one event for each year, in order', () => {
 });
 
 const EFFECT_KEYS = new Set(['cash', 'trust', 'legitimacy', 'safety', 'welfare', 'patience', 'adoption', 'potential', 'revMult', 'revenueLoss',
-  'setContract', 'residual', 'flag', 'echo', 'delay', 'annual', 'valueMult', 'reachMult']);
+  'setContract', 'residual', 'flag', 'echo', 'delay', 'annual', 'valueMult', 'reachMult', 'cities']);
 check('Every effect, condition and echo in the events is one the engine knows', () => {
   const s = makeState();
   E.beginYear(s);
@@ -240,13 +242,13 @@ check('Bringing the team in-house in Year 3 changes the contract for the rest of
 
 // ---------- the "best option" test (v2 brief 3.4) ----------
 
-// For each story event, estimate each option's final GPA by playing the rest of the game many
+// For each story event in 150 games, estimate each option's final GPA by playing the rest of the game many
 // times at random from a copy of the state. The best option should be shown first only about a
 // third of the time, so the position is no clue.
 check('The best option is shown first 30 to 40% of the time', () => {
   const ROLLOUTS = 12;
   let total = 0, first = 0, kindestBest = 0;
-  for (let g = 0; g < 60; g++) {
+  for (let g = 0; g < 150; g++) {
     play(randomState(), (s, cur, ev) => {
       if (!STORY.has(cur.kind)) return undefined;
       const opts = available(s, ev);

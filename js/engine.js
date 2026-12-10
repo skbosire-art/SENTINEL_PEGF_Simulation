@@ -215,6 +215,7 @@
       revMult: 1,
       reachMult: 1,
       valueMult: 1,
+      cities: 1, // cities served (Meridian first); a Business grade input
       extraAnnual: 0,
       mods: {},
       incidents: 0,
@@ -292,10 +293,13 @@
     run.totalOpex += opex;
     run.lastNet = revenue - opex;
     if (dd.sgIds.includes('ethicsboard')) adjust(run, 'trust', 1, notes);
+    // Every month before launch, Meridian goes without protection.
+    const gap = D.PROTECTION.gapPerYear * (1 - active);
+    if (gap > 0) adjust(run, 'safety', -gap, notes);
     adjust(run, 'welfare', dd.welfareDrift, notes);
     const P = D.PATIENCE;
     adjust(run, 'patience', active === 0 ? P.preLaunch : clamp(run.lastNet / P.netPer, P.maxLoss, P.maxGain));
-    return { dd, active, revenue, opex, stalled, exposure: active > 0 ? 0.35 + 0.65 * run.adoption : 0.1 };
+    return { dd, active, revenue, opex, stalled, unprotected: Math.round(gap), exposure: active > 0 ? 0.35 + 0.65 * run.adoption : 0.1 };
   }
 
   function incidentChance(residual, exposure) {
@@ -346,6 +350,9 @@
       notSafeguard: (v) => !sg.includes(v),
       rollout: (v) => state.design.rollout === v,
       listened: (v) => state.design.listened.includes(v),
+      notListened: (v) => !state.design.listened.includes(v),
+      notPay: (v) => c.pay !== v,
+      pivot: (v) => state.pivots.chosen.includes(v),
       ruling: (v) => (ctx.ruling || rulingFor(run)) === v,
       launched: (v) => launchedIn(run) === v,
       any: (v) => v.some((x) => matches(state, x, ctx)),
@@ -399,7 +406,7 @@
     const notes = [];
     tallyYear(run, run.year);
     const y = yearDynamics(run, state.design, state.pivots, notes);
-    run.yearInfo = { year: run.year, revenue: y.revenue, opex: y.opex, active: y.active, stalled: y.stalled, revealed: false, notes };
+    run.yearInfo = { year: run.year, revenue: y.revenue, opex: y.opex, active: y.active, stalled: y.stalled, unprotected: y.unprotected, revealed: false, notes };
     const queue = [];
     const arc = D.ARC.find((a) => a.year === run.year);
     if (arc) queue.push({ kind: 'arc', key: arc.id });
@@ -453,8 +460,8 @@
       fallout = applyIncidentHit(run, ev.severity, 1, notes, { safety: cur.kind === 'incident' });
       run.crises += 1;
       if (cur.kind === 'incident') run.incidents += 1; // Public Safety incidents, used by tripwires
-    } else if (cur.kind === 'opportunity') {
-      applyCleanYear(run, 1, notes);
+    } else if (cur.kind === 'opportunity' && run.yearInfo.active > 0) {
+      applyCleanYear(run, 1, notes); // a year without incidents only counts once SENTINEL is running
     } else if (cur.kind === 'suspension') {
       fallout = { lost: cur.lost, patience: -D.SUSPENSION.patience };
     }
@@ -550,6 +557,7 @@
     if (e.setContract) Object.assign(run.contract, e.setContract);
     if (e.annual) run.extraAnnual += e.annual;
     if (e.valueMult) run.valueMult *= e.valueMult;
+    if (e.cities) run.cities += e.cities;
     if (e.reachMult) {
       run.reachMult *= e.reachMult;
       run.reach *= e.reachMult;
@@ -623,6 +631,8 @@
       year: run.year,
       event: ev.title,
       kind: cur.kind,
+      key: cur.key,
+      pi: opt.pi || null,
       choice: opt.label,
       outcome: opt.outcome,
       revenue: run.yearInfo.revenue,
@@ -676,19 +686,28 @@
   ];
   const letter = (s) => LETTERS.find(([min]) => s >= min);
 
-  function grade(run, d) {
+  // Five grades: the four meters, plus Business (money, investor patience, cities served).
+  function business(run, d) {
+    const B = D.BUSINESS;
     const net5 = run.cash - D.BUDGET;
-    const terminal = Math.max(0, run.lastNet) * 2.5 * (run.valueMult || 1);
+    const terminal = Math.max(0, run.lastNet) * B.terminalYears * (run.valueMult || 1);
     const value = net5 + terminal - d.overBudget * 0.5;
     const roi = value / d.capex;
-    const reachFrac = run.reach / d.t.reachMax;
+    const money = clamp(B.moneyBase + roi * B.moneyPerRoi);
+    const cities = clamp(B.citiesBase + (run.cities - 1) * B.perCity);
+    const patience = clamp(run.patience);
+    const score = clamp(B.weights.money * money + B.weights.patience * patience + B.weights.cities * cities);
+    return { score, net5, terminal, value, roi, money, cities, patience };
+  }
+
+  function grade(run, d) {
+    const b = business(run, d);
     const raw = {
-      innovation: clamp(25 + 80 * Math.sqrt(reachFrac)),
       safety: clamp(run.safety),
       welfare: clamp(run.welfare),
       trust: clamp(run.trust),
       legitimacy: clamp(run.legitimacy - d.fine / 15 - d.regDelay * 0.6),
-      financial: clamp(60 + roi * 40),
+      business: b.score,
     };
     const dims = GRADE_IDS.map((id) => {
       const [, l, gp] = letter(raw[id]);
@@ -696,43 +715,32 @@
     });
     const gpa = sum(dims, (x) => x.gp) / dims.length;
     const mean = sum(dims, (x) => x.score) / dims.length;
-    return { dims, gpa, mean, roi, value, net5, terminal };
+    return { dims, gpa, mean, roi: b.roi, value: b.value, net5: b.net5, terminal: b.terminal, business: b };
   }
 
-  // Auto-play using expected values (no event choices). Used for the reference path.
-  function simulateExpected(design, pivots = emptyPivots()) {
-    const d = derive(design, pivots);
-    const run = startRun({ design, pivots, seed: 1 });
-    for (let i = 0; i < D.YEARS; i++) {
-      const y = yearDynamics(run, design, pivots);
-      let pAny = 0;
-      for (const ev of D.POOL.filter((e) => e.kind === 'incident')) {
-        const p = incidentChance(y.dd.residual[ev.concern], y.exposure) / 2; // each incident can fire once
-        applyIncidentHit(run, ev.severity, p);
-        pAny += p;
+  // ---------- Principled Innovation map (v2 5.2) ----------
+
+  // Every moment where the player's choices showed or skipped a value, in game order.
+  // Conditions for Phase I and II use the design as locked, not later contract changes.
+  function piMoments(state) {
+    const P = D.PI;
+    const run = state.run;
+    const out = [];
+    const designState = { ...state, run: { ...run, contract: { ...state.design.contract } } };
+    for (const r of P.design) if (matches(designState, r.if)) out.push({ where: r.where, did: r.did, shows: r.shows || [], skips: r.skips || [] });
+    run.tripwires.forEach((tw) => {
+      const T = P.tripwire;
+      out.push({ where: 'Tripwire', did: T.set.did.replace('{rule}', tripwireRule(tw)), shows: T.set.shows, skips: [] });
+      if (tw.outcome) {
+        const t = T[tw.outcome];
+        out.push({ where: 'Tripwire', did: t.did.replace('{year}', tw.fired), shows: t.shows || [], skips: t.skips || [], year: tw.fired });
       }
-      applyCleanYear(run, Math.max(0, 1 - pAny));
+    });
+    for (const row of run.ledger) {
+      if (!row.pi) continue;
+      out.push({ where: `Year ${row.year}`, did: row.pi.did, shows: row.pi.shows || [], skips: row.pi.skips || [], year: row.year, key: row.key });
     }
-    return { run, d, grades: grade(run, d) };
-  }
-
-  // Best-balanced Phase I design by expected value. Removed in v2 Phase 5.
-  function referencePath() {
-    const sgIds = Object.keys(D.SAFEGUARDS);
-    const opts = (k) => Object.keys(D.CONTRACT[k].options);
-    let best = null;
-    let count = 0;
-    for (const rollout of Object.keys(D.ROLLOUT))
-      for (const pay of opts('pay'))
-        for (const cap of opts('cap'))
-          for (const model of opts('model'))
-            for (let mask = 0; mask < 1 << sgIds.length; mask++) {
-              const design = { ...emptyDesign(), rollout, contract: { pay, cap, model }, safeguards: sgIds.filter((_, i) => mask & (1 << i)) };
-              const { grades } = simulateExpected(design);
-              count += 1;
-              if (!best || grades.mean > best.grades.mean) best = { design, grades };
-            }
-    return { ...best, count };
+    return out;
   }
 
   TH.engine = {
@@ -740,6 +748,6 @@
     pressureLabel, riskLabel, tripwireRule,
     startRun, beginYear, eventFor, optionAvailable, resolveEvent, nextStep, advance, finishRun,
     applyEffect, hasFlag, matches, rulingFor,
-    grade, simulateExpected, referencePath, letter,
+    grade, letter, piMoments,
   };
 })();

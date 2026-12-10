@@ -56,6 +56,9 @@ await grabText('design');
 await shot('design');
 await click('[data-action=lock]'); await shot('lock-modal', false); await grabText('lock-modal');
 await click('[data-action=confirm-lock]');
+await shot('reflect-lock', false); await grabText('reflect-lock');
+await ev(`(() => { const el = document.getElementById('reflect-lock'); el.value = 'I wanted to hear from the people closest to the risk.'; el.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
+await click('[data-action=reflect-done]');
 await click('[data-action=toggle-pivot][data-id=league]');
 await click('[data-action=toggle-retro][data-id=care]');
 await shot('oversight'); await grabText('oversight');
@@ -82,7 +85,11 @@ for (; steps < 40; steps++) {
   const next = await ev(`(document.querySelector('[data-action=continue],[data-action=next-year],[data-action=to-debrief]') || {}).dataset?.action || ''`);
   if (!next) throw new Error('no next button after ' + tag);
   await click(`[data-action=${next}]`);
-  if (next === 'to-debrief') break;
+  if (next === 'to-debrief') {
+    await grabText('y5-reflect-end');
+    await click('[data-action=reflect-done]');
+    break;
+  }
 }
 await sleep(3500);
 await ev(`(() => { const el = document.getElementById('player'); el.value = 'Test Player'; el.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
@@ -110,10 +117,14 @@ console.log(quietOk ? `Year 1 opens quietly: "${firstEvent.kicker}", no sound ef
 const downloads = readdirSync(OUT);
 const filesOk = downloads.includes('threshold-certificate.png') && downloads.includes('threshold-results.txt');
 console.log(filesOk ? 'Certificate and results downloaded' : 'DOWNLOAD MISSING: ' + downloads.join(', '));
+const wordsOk = /I wanted to hear from the people closest to the risk\./.test(pageText.debrief) && /You did not write a reason\./.test(pageText.debrief);
+console.log(wordsOk ? 'Reflections come back in the debrief (written and blank)' : 'REFLECTIONS MISSING FROM THE DEBRIEF');
+const debriefOk = /Principled Innovation map/.test(pageText.debrief) && /ISSUE #5/i.test(pageText.debrief) && /The real world/.test(pageText.debrief) && !/Reference path/i.test(pageText.debrief);
+console.log(debriefOk ? 'Debrief has the Issue #5 epilogue, PI map and real-world section, and no reference path' : 'DEBRIEF SECTIONS WRONG');
 const noteOk = /This simulation includes themes of workplace trauma\. It does not show violent content\./.test(pageText.brief);
 console.log(noteOk ? 'Content note shown on the Brief' : 'CONTENT NOTE MISSING FROM THE BRIEF');
 const shuffledSeen = orders.some((o) => o.length === 3 && o !== '012');
 console.log(shuffledSeen ? `Options shuffled (orders seen: ${[...new Set(orders)].join(' ')})` : 'OPTIONS NEVER SHUFFLED');
 const twLeak = /reviewer welfare/i.test(twOptions);
-if (errors.length || hits.length || leaks.length || !shownY2 || twLeak || missingArc.length || !quietOk || !shuffledSeen || !noteOk || !filesOk) process.exitCode = 1;
+if (errors.length || hits.length || leaks.length || !shownY2 || twLeak || missingArc.length || !quietOk || !shuffledSeen || !noteOk || !filesOk || !wordsOk || !debriefOk) process.exitCode = 1;
 ws.close(); chrome.kill();

@@ -5,7 +5,7 @@
   const E = TH.engine;
   const C = D.COPY;
   const KEY = 'threshold-sim-v2';
-  const STATE_VERSION = 5;
+  const STATE_VERSION = 6;
 
   const $ = (s) => document.querySelector(s);
   const main = $('#main');
@@ -40,6 +40,8 @@
       pivots: E.emptyPivots(),
       run: null,
       player: '',
+      reflections: { lock: '', night: '', end: '' },
+      counted: false,
     };
   }
   function load() {
@@ -59,7 +61,6 @@
   }
 
   let state = load() || fresh();
-  let refCache = null;
 
   const listened = (g) => state.design.listened.includes(g);
   const welfareVisible = () => (state.run ? state.run.welfareRevealed : listened('reviewers'));
@@ -489,7 +490,12 @@
         year: `<button class="btn red" data-action="next-year" type="button">Advance to year ${run.year + 1} →</button>`,
         debrief: '<button class="btn red" data-action="to-debrief" type="button">Go to debrief →</button>',
       }[step];
+      const R2 = D.PI.reflect;
+      const reflect = cur.key === 'night' ? `<label class="reflect"><span>${R2.night.prompt}</span>
+        <textarea id="reflect-night" data-reflect="night" rows="2" maxlength="400">${esc(state.reflections.night || '')}</textarea></label>
+        <p class="small muted">${R2.hint}</p>` : '';
       body = `<div class="outcome" tabindex="-1"><p class="small mono"><b>You chose:</b> ${esc(o.label)}</p><p>${esc(o.outcome)}</p><div class="meta">${deltaChips(cur.deltas)}</div>${noteList(cur.notes)}</div>
+        ${reflect}
         ${run.ended ? `<p class="warn">${R.defunded}</p>` : ''}
         <div class="actions">${next}</div>`;
     }
@@ -518,6 +524,7 @@
         <div class="years">${years}</div>
         <p class="mono small">${status} Revenue this year: <b>${money(yi.revenue)}</b> · Operating costs: <b>${money(yi.opex)}</b></p>
         ${yi.stalled ? `<p class="warn small">${R.stalled}</p>` : ''}
+        ${yi.unprotected ? `<p class="small mono">${fill(R.unprotected, { amount: signed(-yi.unprotected) })}</p>` : ''}
         ${noteList(yi.notes)}
       </section>
       ${eventPanel}
@@ -547,39 +554,129 @@
     return `Fired in Year ${tw.fired}. The game ended before you decided.`;
   }
 
+  // ---------- debrief helpers ----------
+
+  const PLAYS_KEY = 'threshold-sim-plays'; // completed runs; survives Restart so strong paths unlock
+  function plays() {
+    try {
+      return Number(localStorage.getItem(PLAYS_KEY)) || 0;
+    } catch {
+      return 0;
+    }
+  }
+  function countPlay() {
+    if (state.counted) return;
+    state.counted = true;
+    try {
+      localStorage.setItem(PLAYS_KEY, String(plays() + 1));
+    } catch {
+      /* storage unavailable */
+    }
+  }
+
+  const valueName = (v) => D.PI.values[v];
+  function designSummary(design, contract = design.contract) {
+    return `${D.ROLLOUT[design.rollout].name} · ${contractNames(contract)} · ${design.safeguards.map((id) => D.SAFEGUARDS[id].name).join(', ') || 'no safeguards'}`;
+  }
+
+  function piMap() {
+    const B = C.debrief;
+    const moments = E.piMoments(state);
+    const quads = D.PI.quadrants.map((q) => {
+      const items = moments
+        .map((m) => ({ m, shows: m.shows.filter((v) => q.values.includes(v)), skips: m.skips.filter((v) => q.values.includes(v)) }))
+        .filter((x) => x.shows.length || x.skips.length)
+        .map(({ m, shows, skips }) => `<li><b>${m.where}:</b> ${esc(m.did)}.
+          ${shows.map((v) => `<span class="chip green">${valueName(v)} · ${B.showed}</span>`).join(' ')}
+          ${skips.map((v) => `<span class="chip skip">${valueName(v)} · ${B.skipped}</span>`).join(' ')}</li>`).join('');
+      return `<div class="pi-quadrant"><h4>${q.name}</h4><p class="small muted">${q.values.map(valueName).join(', ')}</p>
+        ${items ? `<ul class="pi-list">${items}</ul>` : `<p class="small muted">${B.piEmpty}</p>`}</div>`;
+    }).join('');
+    return `<section class="panel"><h3>${B.piTitle}</h3><p class="small">${B.piIntro}</p><div class="pi-map">${quads}</div></section>`;
+  }
+
+  function ownWords(g) {
+    const R = D.PI.reflect;
+    const run = state.run;
+    const said = (k) => (state.reflections[k] || '').trim();
+    const night = run.ledger.find((r) => r.key === 'night');
+    const rows = [
+      [R.lock.prompt, `Design locked: ${designSummary(state.design)}.`, said('lock')],
+      ...(night ? [[R.night.prompt, `Year 2: you chose to ${night.choice.charAt(0).toLowerCase() + night.choice.slice(1)}. ${night.outcome}`, said('night')]] : []),
+      [R.end.prompt, `Final GPA ${g.gpa.toFixed(2)}. ${verdict(g.gpa)}`, said('end')],
+    ];
+    return `<section class="panel"><h3>${C.debrief.wordsTitle}</h3><div class="words">${rows.map(([q, outcome, words]) => `
+      <div class="word-row"><p class="small mono">${q}</p><p class="small">${esc(outcome)}</p>
+        <blockquote class="${words ? '' : 'none'}">${words ? `"${esc(words)}"` : R.none}</blockquote></div>`).join('')}</div></section>`;
+  }
+
+  function strongPaths() {
+    const B = C.debrief;
+    if (plays() < 2) return `<section class="panel muted-panel"><h3>${B.pathsTitle}</h3><p>${B.pathsLocked}</p></section>`;
+    return `<section class="panel"><h3>${B.pathsTitle}</h3><p class="small">${B.pathsIntro}</p><div class="paths">${D.STRONG_PATHS.map((sp) => `
+      <div class="path"><h4>${sp.title}</h4><p class="small mono">${designSummary(sp.design)}</p>
+        <p class="small">Listen first to: ${sp.design.listened.map((gid) => GROUPS[gid].name).join(', ')}.</p>
+        <p>${sp.reasoning}</p><p><b>The trade-off.</b> ${sp.tradeoff}</p></div>`).join('')}</div></section>`;
+  }
+
+  // The real world: a plain documentary layout, no comic styling (v2 5.4).
+  function documentary() {
+    const RW = C.debrief.realWorld;
+    const lessons = [...D.LESSONS.sentinel, ...D.LESSONS.frameworks].map((l) => `<div class="doc-item"><h4>${l.title}</h4><p>${l.text}</p></div>`).join('');
+    const body = RW.paragraphs.length
+      ? RW.paragraphs.map((t) => `<p>${t}</p>`).join('') + (RW.sources.length ? `<ol class="doc-sources">${RW.sources.map((x) => `<li>${x}</li>`).join('')}</ol>` : '')
+      : `<p class="doc-placeholder" role="note">${RW.placeholder}</p>`;
+    return `<section class="documentary" aria-labelledby="doc-title">
+      <h2 id="doc-title">${RW.title}</h2>
+      <p class="doc-intro">${RW.intro}</p>
+      ${body}
+      <h3>${C.debrief.parallelsTitle}</h3>
+      <div class="doc-items">${lessons}</div>
+      <h3>Discussion questions</h3>
+      <ol class="doc-questions">${C.discussion.map((q) => `<li>${q}</li>`).join('')}</ol>
+    </section>`;
+  }
+
   function viewDebrief() {
     const run = state.run;
     const { d, g } = results();
     const B = C.debrief;
-    const weakest = [...g.dims].sort((a, b) => a.score - b.score).slice(0, 2);
+    const b = g.business;
+    const weakest = [...g.dims].sort((a, b2) => a.score - b2.score).slice(0, 2);
     const tiles = g.dims.map((x) => `
       <div class="grade"><div class="letter ${x.letter[0]}">${x.letter}</div><div class="dim">${GRADES[x.id].name}${GRADES[x.id].hidden ? ` <span class="chip">${B.hiddenGrade}</span>` : ''}</div><div class="why">${GRADES[x.id].desc} <b>${x.score}/100</b></div></div>`).join('');
-
+    const stat = (label, value, note = '') => `<div class="stat"><div class="label">${label}</div><div class="value">${value}</div>${note ? `<div class="small muted">${note}</div>` : ''}</div>`;
     const moments = run.ledger.map((r) => `<li><b>Year ${r.year}: ${esc(r.event)}.</b> You chose: <i>${esc(r.choice)}</i>. ${esc(r.outcome)}</li>`).join('');
-    const lessons = [...D.LESSONS.sentinel, ...D.LESSONS.frameworks]
-      .map((l) => `<div class="lesson"><h4>${l.title}</h4><p>${l.text}</p></div>`).join('');
     const epilogue = run.epilogue.length ? `
-      <section class="panel"><h3>${B.epilogueTitle}</h3><p class="muted small">${B.epilogueIntro}</p>
-        <ol class="moments">${run.epilogue.map((e) => `<li>${e.text} <span class="chip red">Trust ${signed(D.EPILOGUE_HIT.trust)}</span> <span class="chip red">Legitimacy ${signed(D.EPILOGUE_HIT.legitimacy)}</span>${noteList(e.notes)}</li>`).join('')}</ol></section>` : '';
+      <div class="issue-block"><h3>${B.epilogueTitle}</h3><p class="small">${B.epilogueIntro}</p>
+        <ol class="moments">${run.epilogue.map((e) => `<li>${e.text} <span class="chip red">Trust ${signed(D.EPILOGUE_HIT.trust)}</span> <span class="chip red">Legitimacy ${signed(D.EPILOGUE_HIT.legitimacy)}</span>${noteList(e.notes)}</li>`).join('')}</ol></div>` : '';
+    const st = amaniState(run);
+    const amani = renderPanel({ register: 'quiet', cls: 'amani open', label: B.amaniTitle, kicker: B.amaniTitle, art: D.AMANI.states[st].art, text: D.AMANI.epilogue[st] });
 
     return `
-      <section class="panel yellow">
-        <span class="kicker">PH-IV · DEBRIEF</span>
-        <h2>${run.ended ? 'It ended early…' : 'Five years later…'}</h2>
+      <section class="panel yellow issue">
+        <span class="kicker">${B.issue}</span>
+        <h2>${run.ended ? B.issueTitleEnded : B.issueTitle}</h2>
         ${run.ended ? `<p class="warn">${fill(B.defunded, { year: run.year })}</p>` : ''}
         <div class="gpa"><div class="score">${g.gpa.toFixed(2)}</div><div><p class="lede" style="margin:0"><b>Composite GPA.</b> ${verdict(g.gpa)}</p>
           <p class="small muted" style="margin:0">${d.t.name} · ${d.city.name} · ${d.ro.name}</p></div></div>
+        ${epilogue}
       </section>
+      ${amani}
       <section class="panel"><h3>Scorecard</h3><div class="grades">${tiles}</div>
+        <h4 class="term-title">${B.businessLine}</h4>
         <div class="stats">
-          <div class="stat"><div class="label">5-year profit / loss</div><div class="value">${money(g.net5)}</div></div>
-          <div class="stat"><div class="label">Business value (est.)</div><div class="value">${money(g.terminal)}</div></div>
-          <div class="stat"><div class="label">Reach</div><div class="value">${run.reach.toFixed(1)}M</div><div class="small muted">${d.t.reachLabel.replace(/^M /, '')}</div></div>
-          <div class="stat"><div class="label">Crises faced</div><div class="value">${run.crises}</div></div>
-          <div class="stat"><div class="label">Investor patience</div><div class="value">${Math.round(run.patience)}</div></div>
-          <div class="stat"><div class="label">Suspensions</div><div class="value">${run.suspensions.length}</div></div>
-          <div class="stat"><div class="label">Review delay</div><div class="value">${d.regDelay} mo</div></div>
-          <div class="stat"><div class="label">Fines</div><div class="value">${money(d.fine)}</div></div>
+          ${stat('Cash on hand', money(run.cash))}
+          ${stat('5-year profit / loss', money(g.net5))}
+          ${stat('Business value (est.)', money(g.terminal))}
+          ${stat('Investor patience', Math.round(run.patience))}
+          ${stat('Cities served', run.cities)}
+        </div>
+        <div class="stats">
+          ${stat('Crises faced', run.crises)}
+          ${stat('Suspensions', run.suspensions.length)}
+          ${stat('Review delay', `${d.regDelay} mo`)}
+          ${stat('Fines', money(d.fine))}
         </div>
       </section>
       <section class="panel reveal" aria-label="Telemetry">
@@ -588,17 +685,14 @@
           <div class="reveal-page turned"><div class="label">${B.hours}</div><div class="value">${(run.hours / 1e6).toFixed(1)} million</div><p class="small">${B.hoursNote}</p></div>
         </div>
       </section>
-      ${epilogue}
       <section class="panel sky"><h3>Where to look first</h3>${weakest.map((x) => `<p><b>${GRADES[x.id].name} (${x.letter}).</b> ${GRADES[x.id].tip}</p>`).join('')}</section>
+      ${piMap()}
+      ${ownWords(g)}
       <section class="panel"><h3>Your tripwires</h3>
         <ul class="tight">${run.tripwires.map((tw) => `<li><b>${E.tripwireRule(tw)}.</b> ${tripwireOutcome(tw)}</li>`).join('')}</ul></section>
-      <section class="panel" id="ref"><h3>Reference path</h3><p class="muted">Testing every Phase I combination for ${d.t.name}…</p></section>
       <section class="panel"><h3>Your pivotal moments</h3><ol class="moments">${moments}</ol></section>
-      <section class="panel"><h3>Real-world parallels</h3><div class="lessons">${lessons}</div></section>
-      <section class="panel">
-        <h3>Discussion questions</h3>
-        <ol class="moments">${C.discussion.map((q) => `<li>${q}</li>`).join('')}</ol>
-      </section>
+      ${strongPaths()}
+      ${documentary()}
       <section class="panel">
         <h3>Certificate & results</h3>
         <div class="actions">
@@ -611,28 +705,6 @@
   }
 
   const contractNames = (ct) => Object.entries(D.CONTRACT).map(([k, t]) => t.options[ct[k]].name).join(', ');
-
-  // Reference path: removed in v2 Phase 5.
-  function fillReference() {
-    const el = document.getElementById('ref');
-    if (!el) return;
-    const ref = refCache || (refCache = E.referencePath());
-    const { d, g } = results();
-    const rd = ref.design;
-    const names = (ids) => (ids.length ? ids.map((id) => D.SAFEGUARDS[id].name).join(', ') : 'None');
-    const rows = [
-      ['Rollout speed', d.ro.name, D.ROLLOUT[rd.rollout].name],
-      ['Safeguards', names(E.safeguardIds(state.design, state.pivots)), names(rd.safeguards)],
-      ['Reviewer contract', contractNames(state.run.contract), contractNames(rd.contract)],
-      ['Grades', g.dims.map((x) => x.letter).join(' · '), ref.grades.dims.map((x) => x.letter).join(' · ')],
-      ['GPA', g.gpa.toFixed(2), ref.grades.gpa.toFixed(2)],
-    ];
-    el.innerHTML = `<h3>Reference path</h3>
-      <p class="small">We ran every Phase I combination for ${d.t.name} (${ref.count.toLocaleString()} designs) through the model with average luck, no pivots and no tripwires. This is the best-balanced design it found. It is a benchmark, not the "right answer". Notice that even the best design leaves some grades below A.</p>
-      <div class="table-wrap"><table class="compare"><thead><tr><th></th><th>Your path</th><th>Reference</th></tr></thead><tbody>
-      ${rows.map(([k, a, b]) => `<tr><th scope="row">${k}</th><td class="${a !== b ? 'diff' : ''}">${a}</td><td>${b}</td></tr>`).join('')}
-      </tbody></table></div>`;
-  }
 
   // ---------- sidebar ----------
 
@@ -695,6 +767,7 @@
         ${metric('Cash on hand', money(run.cash), run.cash < 0 ? '<span class="note warn">Negative: you are borrowing against the company.</span>' : '')}
         ${metric('Investor patience', Math.round(run.patience), bar(run.patience, 100, tone(run.patience, 50, 25)) + '<span class="note">Below 0, the board cuts your funding.</span>')}
         ${metric('Reach', `${run.reach.toFixed(1)}${t.reachLabel}`)}
+        ${metric('Cities served', run.cities)}
         ${metric(C.rollout.accuracy, `${Math.round(run.accuracy)}%`, bar(run.accuracy, 100) + `<span class="note">${C.rollout.accuracyNote}</span>`)}
         ${metric('Public safety', Math.round(run.safety), bar(run.safety, 100, tone(run.safety, 80, 60)))}
         ${run.welfareRevealed ? metric('Reviewer Welfare', Math.round(run.welfare), bar(run.welfare, 100, tone(run.welfare, 60, 40))) : ''}
@@ -727,7 +800,6 @@
       document.querySelector(pendingFocus)?.focus({ preventScroll: true });
       pendingFocus = null;
     }
-    if (state.phase === 4) setTimeout(fillReference, 50);
   }
 
   function goPhase(p) {
@@ -770,6 +842,18 @@
       <p class="small muted">Rollout speed, contract terms and tripwires cannot be changed after this point.</p>
       <div class="actions"><button class="btn ghost small" data-action="close-modal" type="button">Keep editing</button>
         <button class="btn red" data-action="confirm-lock" type="button" ${miss.length ? 'disabled' : ''}>Lock it in</button></div>`);
+  }
+
+  // One optional sentence at three moments (v2 5.2).
+  function reflectModal(key, next) {
+    const R = D.PI.reflect;
+    openModal(`
+      <h3>${R[key].title}</h3>
+      <label class="reflect"><span>${R[key].prompt}</span>
+        <textarea id="reflect-${key}" data-reflect="${key}" rows="3" maxlength="400">${esc(state.reflections[key] || '')}</textarea></label>
+      <p class="small muted">${R.hint}</p>
+      <div class="actions"><button class="btn red" data-action="reflect-done" data-next="${next}" type="button">${R[key].button}</button></div>`);
+    document.getElementById(`reflect-${key}`)?.focus();
   }
 
   function reviewModal() {
@@ -909,7 +993,13 @@
       ...g.dims.map((x) => `  ${GRADES[x.id].name.padEnd(22)} ${x.letter.padEnd(3)} (${x.score}/100)`),
       `  ${'Composite GPA'.padEnd(22)} ${g.gpa.toFixed(2)}`,
       '',
-      `5-year profit/loss ${money(g.net5)} · Business value ${money(g.terminal)} · Reach ${run.reach.toFixed(1)}${d.t.reachLabel}`,
+      `Cash ${money(run.cash)} · 5-year profit/loss ${money(g.net5)} · Business value ${money(g.terminal)} · Investor patience ${Math.round(run.patience)} · Cities served ${run.cities}`,
+      '',
+      'PRINCIPLED INNOVATION MOMENTS',
+      ...E.piMoments(state).map((m) => `  ${m.where}: ${m.did}.${m.shows.length ? ' Showed ' + m.shows.map((v) => D.PI.values[v]).join(', ') + '.' : ''}${m.skips.length ? ' Skipped ' + m.skips.map((v) => D.PI.values[v]).join(', ') + '.' : ''}`),
+      '',
+      'IN YOUR OWN WORDS',
+      ...['lock', 'night', 'end'].map((k) => `  ${D.PI.reflect[k].prompt}\n    ${(state.reflections[k] || '').trim() || D.PI.reflect.none}`),
     ];
     download(new Blob([lines.join('\n')], { type: 'text/plain' }), 'threshold-results.txt');
   }
@@ -963,8 +1053,16 @@
     lock: () => lockModal(),
     'confirm-lock': () => {
       if (!E.isComplete(state.design)) return;
+      reflectModal('lock', 2);
+    },
+    'reflect-done': (el) => {
       closeModal();
-      goPhase(2);
+      const next = Number(el.dataset.next);
+      if (next === 4) {
+        E.finishRun(state);
+        countPlay();
+      }
+      goPhase(next);
     },
     'close-modal': () => closeModal(),
     'toggle-pivot': (el) => {
@@ -992,17 +1090,13 @@
     },
     continue: () => advanceTo('continue'),
     'next-year': () => advanceTo('year'),
-    'to-debrief': () => {
-      E.finishRun(state);
-      goPhase(4);
-    },
+    'to-debrief': () => reflectModal('end', 4),
     reset: () => openModal(`<h3>Start over?</h3><p>This clears your current run. There's no undo.</p>
       <div class="actions"><button class="btn ghost small" data-action="close-modal" type="button">Cancel</button>
       <button class="btn red" data-action="confirm-reset" type="button">Start over</button></div>`),
     'confirm-reset': () => {
       closeModal();
       state = fresh();
-      refCache = null;
       goPhase(0);
     },
     'download-cert': () => downloadCertificate(),
@@ -1020,7 +1114,7 @@
   }
 
   // Actions that only open dialogs or download files don't need a re-render.
-  const NO_RENDER = new Set(['lock', 'submit-review', 'close-modal', 'reset', 'download-cert', 'export', 'start', 'confirm-lock', 'begin-ops', 'to-debrief', 'confirm-reset']);
+  const NO_RENDER = new Set(['lock', 'submit-review', 'close-modal', 'reset', 'download-cert', 'export', 'start', 'confirm-lock', 'begin-ops', 'to-debrief', 'confirm-reset', 'reflect-done']);
 
   document.addEventListener('click', (e) => {
     const el = e.target.closest('[data-action]');
@@ -1049,6 +1143,10 @@
   document.addEventListener('input', (e) => {
     if (e.target.id === 'player') {
       state.player = e.target.value;
+      save();
+    }
+    if (e.target.dataset.reflect) {
+      state.reflections[e.target.dataset.reflect] = e.target.value;
       save();
     }
   });

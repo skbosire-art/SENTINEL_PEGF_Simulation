@@ -396,6 +396,46 @@ ul.spill li { font-family: var(--mono); font-size: 0.78rem; background: #fff1f2;
 
 .content-note { font-size: 0.9rem; background: #fff; border: 2px solid var(--ink); border-radius: 4px; padding: 0.5rem 0.75rem; max-width: 70ch; margin: 0.5rem 0 0; }
 
+/* ---------- Debrief (v2 Phase 5) ---------- */
+.issue .issue-block { margin-top: 1.25rem; padding-top: 1rem; border-top: 3px dashed var(--ink); }
+.chip.skip { background: #ecebe8; border-style: dashed; color: #3f3f3f; }
+.pi-map { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; margin-top: 0.8rem; }
+.pi-quadrant { border: 2px solid var(--ink); border-radius: 4px; padding: 0.8rem 0.9rem; background: #fff; }
+.pi-quadrant h4 { margin-bottom: 0.1rem; }
+.pi-list { list-style: none; padding: 0; margin: 0.4rem 0 0; }
+.pi-list li { font-size: 0.85rem; padding: 0.45rem 0; border-top: 1px dashed #c9bfae; }
+.pi-list .chip { display: inline-block; margin-top: 0.2rem; }
+.words { display: grid; gap: 0.9rem; }
+.word-row { border-left: 4px solid var(--blue); padding: 0.2rem 0 0.2rem 0.9rem; }
+.word-row p { margin: 0 0 0.3rem; }
+.word-row blockquote { margin: 0.3rem 0 0; font-size: 1rem; font-weight: 600; }
+.word-row blockquote.none { font-weight: 400; color: var(--muted); font-style: italic; }
+label.reflect { display: grid; gap: 0.4rem; margin: 0.9rem 0 0.2rem; font-weight: 600; }
+label.reflect textarea { font: inherit; font-weight: 400; padding: 0.5rem 0.7rem; border: 2px solid var(--ink); border-radius: 4px; resize: vertical; width: 100%; }
+.quiet label.reflect textarea { border: var(--quiet-line); }
+textarea:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.paths { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; }
+.path { border: 2px solid var(--ink); border-radius: 4px; padding: 0.9rem; background: #fff; }
+.path p { font-size: 0.9rem; }
+
+/* The real world: plain documentary layout, no comic styling. */
+.documentary {
+  background: #ffffff; color: #1a1a1a; border: 0; border-top: 1px solid #1a1a1a; box-shadow: none; border-radius: 0;
+  padding: 2.5rem clamp(1rem, 5vw, 3rem); margin: 2.5rem 0 1.5rem;
+  font-family: Georgia, 'Times New Roman', serif; line-height: 1.65;
+}
+.documentary h2, .documentary h3, .documentary h4 { font-family: Georgia, 'Times New Roman', serif; font-weight: 700; letter-spacing: 0; text-transform: none; }
+.documentary h2 { font-size: 1.9rem; }
+.documentary h3 { font-size: 1.25rem; margin-top: 2rem; }
+.documentary h4 { font-size: 1.05rem; margin-bottom: 0.2rem; }
+.documentary p, .documentary li { max-width: 68ch; }
+.doc-intro { font-style: italic; color: #444; }
+.doc-placeholder { border: 1px dashed #666; padding: 0.9rem 1rem; color: #333; background: #fafafa; font-family: var(--mono); font-size: 0.85rem; }
+.doc-items { display: grid; gap: 1.1rem; }
+.doc-item p { margin: 0; }
+.doc-sources, .doc-questions { padding-left: 1.3rem; }
+.doc-questions li { margin-bottom: 0.5rem; }
+
 /* ---------- Modal ---------- */
 dialog {
   border: var(--line); border-radius: 6px; box-shadow: 8px 8px 0 var(--ink); padding: 1.5rem; max-width: 560px; width: calc(100% - 2rem);
