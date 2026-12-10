@@ -71,12 +71,12 @@ for (; steps < 40; steps++) {
   if (steps === 0) await shot('year1');
   await grabText(tag);
   const look = JSON.parse(await ev(`JSON.stringify((() => { const e = document.getElementById('event'); return {
-    kicker: e.querySelector('.kicker').textContent, sfx: !!e.querySelector('.sfx'), quiet: e.classList.contains('quiet'),
+    kicker: (e.querySelector('.kicker') || e.querySelector('.quiet-head')).textContent, sfx: !!e.querySelector('.sfx'), quiet: e.classList.contains('quiet'),
     letters: [...e.querySelectorAll('.option .letter')].map((x) => x.textContent).join(''),
     idx: [...e.querySelectorAll('.option')].map((x) => x.dataset.idx).join('') }; })())`));
   if (steps === 0) firstEvent = look;
   orders.push(look.idx);
-  await click('.option:not([disabled])');
+  await click('.option:not([aria-disabled=true])');
   await grabText(tag + '-resolved');
   if (y === 2 && !pageText.shotY2) { pageText.shotY2 = ''; await shot('year2'); }
   const next = await ev(`(document.querySelector('[data-action=continue],[data-action=next-year],[data-action=to-debrief]') || {}).dataset?.action || ''`);
@@ -87,7 +87,7 @@ for (; steps < 40; steps++) {
 await sleep(3500);
 await ev(`(() => { const el = document.getElementById('player'); el.value = 'Test Player'; el.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
 await shot('debrief'); await grabText('debrief');
-await click('[data-action=download-cert]'); await click('[data-action=export]'); await sleep(2000);
+await click('[data-action=download-cert]'); await sleep(2500); await click('[data-action=export]'); await sleep(2000);
 const phase = await ev('JSON.parse(localStorage.getItem("threshold-sim-v2")).phase');
 console.log('final phase', phase, '| decisions', steps + 1, '| files:', readdirSync(OUT).join(', '));
 console.log(errors.length ? 'ERRORS:\n' + errors.join('\n') : 'No JS errors');
@@ -107,8 +107,13 @@ const missingArc = arcTitles.filter((t) => !Object.values(pageText).some((x) => 
 console.log(missingArc.length ? 'ARC EVENTS NOT SHOWN: ' + missingArc.join(', ') : `All ${arcTitles.length} arc events shown`);
 const quietOk = firstEvent.quiet && !firstEvent.sfx && firstEvent.kicker === 'Port Halcyon, 6:00 a.m.' && firstEvent.letters === 'ABC';
 console.log(quietOk ? `Year 1 opens quietly: "${firstEvent.kicker}", no sound effect, options ${firstEvent.letters}` : 'YEAR 1 NOT QUIET: ' + JSON.stringify(firstEvent));
+const downloads = readdirSync(OUT);
+const filesOk = downloads.includes('threshold-certificate.png') && downloads.includes('threshold-results.txt');
+console.log(filesOk ? 'Certificate and results downloaded' : 'DOWNLOAD MISSING: ' + downloads.join(', '));
+const noteOk = /This simulation includes themes of workplace trauma\. It does not show violent content\./.test(pageText.brief);
+console.log(noteOk ? 'Content note shown on the Brief' : 'CONTENT NOTE MISSING FROM THE BRIEF');
 const shuffledSeen = orders.some((o) => o.length === 3 && o !== '012');
 console.log(shuffledSeen ? `Options shuffled (orders seen: ${[...new Set(orders)].join(' ')})` : 'OPTIONS NEVER SHUFFLED');
 const twLeak = /reviewer welfare/i.test(twOptions);
-if (errors.length || hits.length || leaks.length || !shownY2 || twLeak || missingArc.length || !quietOk || !shuffledSeen) process.exitCode = 1;
+if (errors.length || hits.length || leaks.length || !shownY2 || twLeak || missingArc.length || !quietOk || !shuffledSeen || !noteOk || !filesOk) process.exitCode = 1;
 ws.close(); chrome.kill();

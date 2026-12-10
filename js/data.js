@@ -41,6 +41,19 @@ TH.data = {
   PATIENCE: { start: 70, overBudgetPer: 10, preLaunch: -8, netPer: 15, maxGain: 12, maxLoss: -15 },
 
   // Floors that bite (v2 2.5).
+  // Telemetry (v2 4.4). Display only: these numbers do not change any grade.
+  // Human review hours are tallied at the end of each year and drive "Threat detection accuracy".
+  TELEMETRY: {
+    startHours: 900000, // footage already labeled by people before Year 1
+    hoursPerDay: { none: 8, six: 6, four: 4 }, // footage hours per reviewer per working day, by cap
+    days: 240,
+    hiredReviewers: 120, // added if the player delays launch to hire in The Backlog
+    doubleShifts: 1.5, // in the year the player asks for double shifts
+    humanShare: { synthetic_data: 0.6, automated_labeling: 0.2 }, // share of labeling still done by people, from the year chosen
+    machineWeight: 0.5, // machine-labeled hours count half toward accuracy
+    accuracy: { base: 58, max: 97, scale: 2500000 },
+  },
+
   FLOORS: { trustGrowth: 15 },
   // When a meter is already at 0, further damage spills here instead of vanishing.
   SPILL: { safety: 'legitimacy', welfare: 'legitimacy', trust: 'legitimacy', legitimacy: 'patience' },
@@ -240,13 +253,14 @@ TH.data = {
   // The five-year arc. One per year, always in this order.
   ARC: [
     {
-      id: 'backlog', year: 1, register: 'quiet', place: 'Port Halcyon', time: '6:00 a.m.',
+      id: 'backlog', year: 1, register: 'quiet', place: 'Port Halcyon', time: '6:00 a.m.', art: 'clock',
       title: 'The Backlog',
+      caption: { who: 'A floor lead', text: 'I wrote the new target on the whiteboard. Then I sat down and looked at it for a while.' },
       text: 'Tidewell\'s floor manager sends you a number. SENTINEL needs 2 million more hours of labeled footage before it can launch. The reviewers already work full shifts. Every month of delay is a month Meridian goes without protection.',
       options: [
         {
           label: 'Delay launch 4 months and hire more reviewers', kindest: true,
-          effect: { delay: 4, cash: -25, welfare: 6, legitimacy: 2, patience: -6 },
+          effect: { delay: 4, cash: -25, welfare: 6, legitimacy: 2, patience: -6, flag: 'hired_reviewers' },
           outcome: 'Tidewell hires 120 more people. The launch slips. Meridian waits, and the board notices.',
         },
         {
@@ -265,8 +279,10 @@ TH.data = {
       ],
     },
     {
-      id: 'night', year: 2, register: 'quiet', place: 'Port Halcyon', time: '2:47 a.m.', reveals: 'welfare',
+      id: 'night', year: 2, register: 'quiet', place: 'Port Halcyon', time: '2:47 a.m.', reveals: 'welfare', art: 'phone',
+      takeover: true, // fills the whole page, whatever the player did before
       title: 'Port Halcyon, 2:47 a.m.',
+      caption: { who: 'Amani', text: 'I waited in the car park until my hands were still. Then I made the call.' },
       text: 'Amani walks out of the Tidewell building after her sixth shift in a row and calls a reporter at the Daily Clarion. She does not describe the footage. She describes the people: colleagues who cannot sleep, hands that shake, chairs that are empty now. "We are the reason SENTINEL can see," she says. "Nobody sees us."',
       variants: [
         { if: { flag: 'amani_gone' }, text: 'Amani left Tidewell last year. Tonight she calls a reporter at the Daily Clarion. She does not describe the footage. She describes the people she left behind: colleagues who cannot sleep, hands that shake, chairs that are empty now. "We are the reason SENTINEL can see," she says. "Nobody sees us."' },
@@ -297,8 +313,9 @@ TH.data = {
       ],
     },
     {
-      id: 'exit', year: 3, register: 'quiet', place: 'Port Halcyon', time: '9:30 a.m.',
+      id: 'exit', year: 3, register: 'quiet', place: 'Port Halcyon', time: '9:30 a.m.', art: 'chair',
       title: 'The Exit',
+      caption: { who: 'A reviewer', text: 'Someone left a stack of flat boxes by the door. I keep looking at it.' },
       text: 'Tidewell wants out. It will drop the SENTINEL contract at the end of the month and let all 260 reviewers go. Northquay Labeling offers to take over for less, but it will not hire anyone who worked for Tidewell.',
       variants: [
         { if: { model: 'inhouse' }, text: 'The board wants to cut costs. It asks you to close the in-house review team and move the work to Northquay Labeling. Northquay is cheaper, and it will not hire anyone from your team.' },
@@ -584,11 +601,11 @@ TH.data = {
     thresholds: { steady: 60, tired: 40, struggling: 15 },
     times: ['11:40 p.m.', '2:47 a.m.', '1:15 a.m.', '3:30 a.m.', '5:10 a.m.'],
     states: {
-      steady: { caption: 'Shift 3 of 6. I take my break on time. I call my sister and we laugh about something small.', scene: 'A lunch tray. A phone propped against a water bottle.' },
-      tired: { caption: 'Shift 5 of 6. Two more hours. I write the count on my hand so I do not lose track.', scene: 'A face lit blue by a monitor. A clock on the wall.' },
-      struggling: { caption: 'Shift 6 of 6. I stopped counting the videos. My tea went cold an hour ago.', scene: 'Hands resting on a keyboard. An untouched cup.' },
-      gone: { caption: 'Amani left Tidewell. Her badge sits in a tray by the front desk. Someone new starts on Monday.', scene: 'An empty chair. A screen still glowing.' },
-      placed: { caption: 'Amani started a new job at the harbor office. She sends a photo of a window with the sea in it.', scene: 'An empty chair. A postcard pinned above the screen.' },
+      steady: { art: 'tray', caption: 'Shift 3 of 6. I take my break on time. I call my sister and we laugh about something small.', scene: 'A lunch tray. A phone propped against a water bottle.' },
+      tired: { art: 'screen', caption: 'Shift 5 of 6. Two more hours. I write the count on my hand so I do not lose track.', scene: 'A face lit blue by a monitor. A clock on the wall.' },
+      struggling: { art: 'hands', caption: 'Shift 6 of 6. I stopped counting the videos. My tea went cold an hour ago.', scene: 'Hands resting on a keyboard. An untouched cup.' },
+      gone: { art: 'chair', caption: 'Amani left Tidewell. Her badge sits in a tray by the front desk. Someone new starts on Monday.', scene: 'An empty chair. A screen still glowing.' },
+      placed: { art: 'window', caption: 'Amani started a new job at the harbor office. She sends a photo of a window with the sea in it.', scene: 'An empty chair. A postcard pinned above the screen.' },
     },
     reveal: 'A reporter\'s story about Tidewell is going around Meridian. For the first time, you can see how the reviewers are doing.',
   },
@@ -620,6 +637,7 @@ TH.data = {
         ['PH-III · ROLLOUT', 'Five years, one at a time. Incidents come from the risks you left open. Every crisis needs a decision.'],
         ['PH-IV · DEBRIEF', 'Letter grades, a computed benchmark design, and the real-world cases behind your dilemmas.'],
       ],
+      contentNote: 'This simulation includes themes of workplace trauma. It does not show violent content.',
       gradedNote: 'There is no perfect score. Every choice trades one grade against another. That is the point.',
       start: 'Take the job →',
       time: 'About 20 minutes. Progress saves automatically in this browser.',
@@ -663,12 +681,18 @@ TH.data = {
       spillHidden: 'Something you cannot see hit zero: {amount} damage carried to {to}.',
       stalled: 'Trust is below 15. Nobody new wants SENTINEL, so growth has stopped.',
       defunded: 'Investor patience ran out. The board has cut your funding.',
+      accuracy: 'Threat detection accuracy',
+      accuracyNote: 'Rises as SENTINEL learns from labeled footage.',
     },
     debrief: {
       defunded: 'Funding cut in Year {year}. The board pulled the plug on SENTINEL.',
       epilogueTitle: 'Year 6 epilogue',
       epilogueIntro: 'Some things came out after the five years were over. You did not get to respond.',
       hiddenGrade: 'Not on your brief',
+      accuracy: 'Threat detection accuracy',
+      hours: 'Hours of footage reviewed by people',
+      turn: 'Turn the page',
+      hoursNote: 'Every point of that accuracy was learned from footage a person watched, frame by frame, in Port Halcyon.',
     },
     verdicts: [
       [3.3, 'Helix Forge is now the case study other companies are taught.'],

@@ -54,7 +54,9 @@ Most changes only touch `js/data.js`. SENTINEL has a hidden risk profile across 
 (safety, misuse, privacy). Safeguards and pivots reduce specific concerns. Story events live in
 `ARC` (one per year) and `POOL` (public events with conditions), and choices that come back later
 live in `ECHOES`. Every event has three options, a `register` (`public` or `quiet`) and one option
-tagged `kindest`. How the model works is described in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+tagged `kindest`. The register picks the visual style: public panels are loud comic panels, quiet
+panels (Port Halcyon) are grayscale with no sound effects. Quiet colors are CSS variables starting
+`--quiet-` in `styles.css`. How the model works is described in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ### Checking after edits
 
@@ -63,6 +65,7 @@ node tools/fuzz.js 3000       # thousands of random games: invariants, GPA sprea
 node tests/systems.test.js    # Listen First, tripwires, echoes, floors and spill-over
 node tests/events.test.js     # the five-year arc, the event pool, variants, shuffled options, "best option" share
 node tools/smoke.mjs          # full playthrough in headless Chrome, screenshots in /tmp/threshold-shots
+node tools/shots.mjs          # every event at 1280px and 390px, quiet-style and WCAG contrast checks
 ```
 
 ## Content notes

@@ -5,7 +5,7 @@
   const E = TH.engine;
   const C = D.COPY;
   const KEY = 'threshold-sim-v2';
-  const STATE_VERSION = 4;
+  const STATE_VERSION = 5;
 
   const $ = (s) => document.querySelector(s);
   const main = $('#main');
@@ -161,6 +161,7 @@
         <span class="kicker">${b.kicker}</span>
         <h2>${b.title}</h2>
         ${b.lede.map((p) => `<p class="lede">${p}</p>`).join('')}
+        <p class="content-note" role="note"><b>Content note.</b> ${b.contentNote}</p>
       </section>
       <section class="panel">
         <h3>How it works</h3>
@@ -333,6 +334,60 @@
     return items.map(([k, v, f]) => `<span class="chip ${v > 0 ? 'green' : 'red'}">${k} ${f ? (v > 0 ? '+' : '') + f(v) : signed(v)}</span>`).join(' ');
   }
 
+  // ---------- panels: two visual registers (v2 4.1, 4.2) ----------
+
+  // Simple grayscale line drawings for quiet panels: rooms, hands, clocks and screens,
+  // never what is on a screen. Decorative: the scene is always described in text too.
+  function sceneArt(kind, time) {
+    const glow = (cx, cy, r) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="currentColor" opacity="0.08" stroke="none"/>`;
+    const clockHands = (cx, cy, r) => {
+      const m = /(\d+):(\d+)/.exec(time || '') || [0, 6, 0];
+      const h = (Number(m[1]) % 12) + Number(m[2]) / 60;
+      const at = (frac, len) => [cx + len * Math.sin(frac * 2 * Math.PI), cy - len * Math.cos(frac * 2 * Math.PI)].map((v) => v.toFixed(1)).join(' ');
+      const ticks = Array.from({ length: 12 }, (_, i) => `<path d="M${at(i / 12, r - 2)} L${at(i / 12, r - 6)}"/>`).join('');
+      return `<circle cx="${cx}" cy="${cy}" r="${r}"/>${ticks}<path d="M${cx} ${cy} L${at(h / 12, r * 0.5)}" stroke-width="2.5"/><path d="M${cx} ${cy} L${at(Number(m[2]) / 60, r * 0.78)}"/>`;
+    };
+    const art = {
+      clock: `${clockHands(80, 48, 34)}<path d="M20 96 H140" opacity="0.5"/>`,
+      phone: `${glow(84, 46, 30)}<circle cx="70" cy="38" r="14"/><path d="M44 96 C46 70 94 70 96 96"/><rect x="84" y="40" width="12" height="20" rx="2"/><path d="M84 54 C80 56 78 60 80 64"/><path d="M118 20 V96 M118 20 H150" opacity="0.5"/>`,
+      screen: `${glow(104, 42, 34)}<rect x="84" y="20" width="48" height="34" rx="2"/><path d="M108 54 V64 M96 64 H120"/><circle cx="60" cy="44" r="13"/><path d="M36 96 C38 70 82 70 84 96"/>${clockHands(24, 22, 11).replace(/stroke-width="2.5"/, 'stroke-width="1.5"')}`,
+      hands: `<rect x="22" y="58" width="96" height="24" rx="3"/><path d="M30 66 H110 M30 74 H110" opacity="0.5"/><path d="M40 58 C40 46 58 44 62 56"/><path d="M78 56 C82 44 100 46 100 58"/><path d="M130 52 H148 L145 80 H133 Z"/><path d="M148 58 C156 58 156 70 147 70"/>`,
+      chair: `${glow(118, 34, 26)}<rect x="98" y="18" width="40" height="28" rx="2"/><path d="M118 46 V56 M106 56 H130 M90 56 H150"/><path d="M42 30 H70 V62 H42 Z"/><path d="M38 62 H74 M56 62 V80 M42 90 L56 80 L70 90"/>`,
+      tray: `<path d="M20 80 H120 L112 90 H28 Z"/><rect x="40" y="62" width="30" height="16" rx="3"/><path d="M88 40 V78 M100 40 V78 M88 40 H100"/><rect x="104" y="48" width="12" height="28" rx="2" transform="rotate(-12 110 62)"/>`,
+      window: `<rect x="40" y="12" width="80" height="60" rx="2"/><path d="M80 12 V72 M40 42 H120"/><path d="M46 60 Q54 54 62 60 T78 60 M84 60 Q92 54 100 60 T116 60" opacity="0.6"/><rect x="126" y="40" width="22" height="16" transform="rotate(8 137 48)"/><path d="M20 96 H140" opacity="0.5"/>`,
+    }[kind];
+    if (!art) return '';
+    return `<svg viewBox="0 0 160 100" class="scene-art" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${art}</svg>`;
+  }
+
+  // One panel component for every event and for Amani. The style comes from `p.register`:
+  // public panels are loud (bursts, display type); quiet panels never render a sound effect.
+  function renderPanel(p) {
+    const id = p.id ? ` id="${p.id}" tabindex="-1"` : '';
+    const label = p.id ? ` aria-labelledby="${p.id}-title"` : p.label ? ` aria-label="${esc(p.label)}"` : '';
+    const titleId = p.id ? ` id="${p.id}-title"` : '';
+    if (p.register === 'quiet') {
+      const caption = p.caption ? `<figure class="caption-box"><blockquote>${esc(p.caption.text)}</blockquote><figcaption>${esc(p.caption.who)}</figcaption></figure>` : '';
+      return `<section class="panel quiet ${p.cls || ''}"${id}${label}>
+        ${p.kicker ? `<p class="quiet-head">${p.kicker}</p>` : ''}
+        ${p.art && !p.noArt ? `<div class="quiet-art">${sceneArt(p.art, p.time)}</div>` : ''}
+        ${p.title ? `<h3${titleId}>${p.title}</h3>` : ''}
+        ${p.intro || ''}
+        ${p.text ? `<p class="lede">${esc(p.text)}</p>` : ''}
+        ${caption}
+        ${p.body || ''}
+      </section>`;
+    }
+    return `<section class="panel public ${p.cls || ''}"${id}${label}>
+      ${p.sfx ? `<div class="sfx" aria-hidden="true">${p.sfx}</div>` : ''}
+      ${p.kicker ? `<span class="kicker">${p.kicker}</span>` : ''}
+      ${p.title ? `<h3${titleId}>${p.title}</h3>` : ''}
+      ${p.intro || ''}
+      ${p.text ? `<p class="lede">${esc(p.text)}</p>` : ''}
+      ${p.body || ''}
+    </section>`;
+  }
+
   function amaniState(run) {
     const T = D.AMANI.thresholds;
     if (E.hasFlag(run, 'amani_gone')) return E.hasFlag(run, 'amani_placed') ? 'placed' : 'gone';
@@ -342,18 +397,44 @@
     return 'gone';
   }
 
-  function amaniPanel(run) {
+  // Amani's panel. Years 1 and 2: a thin strip at the foot of the page, easy to miss (larger if the
+  // player met the reviewers). Once Reviewer Welfare is revealed, a full quiet panel under the event.
+  function amaniPanel(run, size) {
     const A = D.AMANI;
     const st = amaniState(run);
     const s = A.states[st];
     const time = A.times[(run.year - 1) % A.times.length];
-    const open = listened('reviewers') || run.welfareRevealed;
-    return `<section class="panel amani ${open ? 'open' : 'strip'}" aria-label="${D.CONTRACTOR.city}">
-      <div class="amani-head">${D.CONTRACTOR.city}, ${time}</div>
-      ${run.yearInfo.revealed ? `<p class="amani-reveal">${A.reveal}</p>` : ''}
-      <p class="amani-caption">${st === 'gone' || st === 'placed' ? s.caption : `${A.name}: "${s.caption}"`}</p>
-      <p class="amani-scene">${s.scene}</p>
-    </section>`;
+    const firstPerson = st !== 'gone' && st !== 'placed';
+    return renderPanel({
+      register: 'quiet',
+      cls: `amani ${size}`,
+      label: `${D.CONTRACTOR.city}, ${time}`,
+      kicker: `${D.CONTRACTOR.city}, ${time}`,
+      art: s.art,
+      time,
+      noArt: size === 'strip',
+      intro: run.yearInfo.revealed ? `<p class="amani-reveal">${A.reveal}</p>` : '',
+      caption: firstPerson ? { who: A.name, text: s.caption } : null,
+      body: `${firstPerson ? '' : `<p class="amani-caption">${s.caption}</p>`}<p class="amani-scene">${s.scene}</p>`,
+    });
+  }
+
+  // Compact telemetry for narrow screens (v2 4.4): sticky at the top, hidden on wide screens.
+  function telebar() {
+    const run = state.run;
+    if (state.phase === 3 && run) {
+      const items = [
+        ['Cash', money(run.cash)], ['Patience', Math.round(run.patience)], ['Safety', Math.round(run.safety)],
+        ...(run.welfareRevealed ? [['Welfare', Math.round(run.welfare)]] : []),
+        ['Trust', Math.round(run.trust)], ['Legit.', Math.round(run.legitimacy)], ['Accuracy', `${Math.round(run.accuracy)}%`],
+      ];
+      return `<dl class="telebar" aria-label="Telemetry summary">${items.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
+    }
+    if (state.phase === 1 || state.phase === 2) {
+      const capex = state.phase === 1 ? E.capexOf(state.design, state.pivots, { includeContract: false }) : E.derive(state.design, state.pivots).capex;
+      return `<dl class="telebar" aria-label="Telemetry summary"><div><dt>Capital</dt><dd>${money(capex)} / ${money(D.BUDGET)}</dd></div></dl>`;
+    }
+    return '';
   }
 
   function viewRollout() {
@@ -396,7 +477,8 @@
       body = `${noteList(cur.notes)}<p class="small mono"><b>What do you do?</b></p><div class="options">${(cur.order || ev.options.map((_, i) => i)).map((i, pos) => {
         const o = ev.options[i];
         const av = E.optionAvailable(state, o);
-        return `<button type="button" class="option" data-action="choose" data-idx="${i}" ${av.ok ? '' : 'disabled'}>
+        // aria-disabled (not disabled) keeps unavailable options focusable, so the reason is announced.
+        return `<button type="button" class="option" data-action="choose" data-idx="${i}" ${av.ok ? '' : 'aria-disabled="true"'}>
           <span class="letter" aria-hidden="true">${'ABC'[pos]}</span><span>${esc(o.label)}${av.ok ? '' : `<span class="why">${esc(av.why)}</span>`}</span></button>`;
       }).join('')}</div>`;
     } else {
@@ -407,7 +489,7 @@
         year: `<button class="btn red" data-action="next-year" type="button">Advance to year ${run.year + 1} →</button>`,
         debrief: '<button class="btn red" data-action="to-debrief" type="button">Go to debrief →</button>',
       }[step];
-      body = `<div class="outcome"><p class="small mono"><b>You chose:</b> ${esc(o.label)}</p><p>${esc(o.outcome)}</p><div class="meta">${deltaChips(cur.deltas)}</div>${noteList(cur.notes)}</div>
+      body = `<div class="outcome" tabindex="-1"><p class="small mono"><b>You chose:</b> ${esc(o.label)}</p><p>${esc(o.outcome)}</p><div class="meta">${deltaChips(cur.deltas)}</div>${noteList(cur.notes)}</div>
         ${run.ended ? `<p class="warn">${R.defunded}</p>` : ''}
         <div class="actions">${next}</div>`;
     }
@@ -416,7 +498,20 @@
     const rows = run.ledger.map((r) => `<tr><td>Y${r.year}</td><td>${esc(r.event)}<br><span class="muted">${esc(r.choice)}</span></td>
       <td>${money(r.cash)}</td><td>${Math.round(r.safety)}</td>${showWelfare ? `<td>${Math.round(r.welfare)}</td>` : ''}<td>${Math.round(r.trust)}</td><td>${Math.round(r.legitimacy)}</td><td>${Math.round(r.patience)}</td></tr>`).join('');
 
+    const eventPanel = renderPanel({
+      ...ev,
+      id: 'event',
+      cls: `event ${cur.kind}${ev.takeover ? ' takeover-panel' : ''}`,
+      kicker: kindLabel,
+      body: `${fallout}${body}`,
+    });
+    // The Year 2 event takes over the whole page, whatever the player did (v2 4.3).
+    if (ev.takeover) return eventPanel;
+
+    const early = run.year <= 2;
+    const amaniSize = !early ? 'open' : listened('reviewers') ? 'strip larger' : 'strip';
     return `
+      ${telebar()}
       <section class="panel">
         <span class="kicker">PH-III · ROLLOUT</span>
         <h2>Year ${run.year} of ${D.YEARS}</h2>
@@ -425,20 +520,14 @@
         ${yi.stalled ? `<p class="warn small">${R.stalled}</p>` : ''}
         ${noteList(yi.notes)}
       </section>
-      <section class="panel event ${cur.kind} ${ev.register || 'public'}" id="event">
-        ${ev.sfx ? `<div class="sfx" aria-hidden="true">${ev.sfx}</div>` : ''}
-        <span class="kicker">${kindLabel}</span>
-        <h3>${ev.title}</h3>
-        <p class="lede">${esc(ev.text)}</p>
-        ${fallout}
-        ${body}
-      </section>
-      ${amaniPanel(run)}
+      ${eventPanel}
+      ${early ? '' : amaniPanel(run, amaniSize)}
       <section class="panel">
         <h3>Operations ledger</h3>
         ${rows ? `<div class="table-wrap"><table class="ledger"><thead><tr><th>Year</th><th>Event / decision</th><th>Cash</th><th>Safety</th>${showWelfare ? '<th>Welfare</th>' : ''}<th>Trust</th><th>Legit.</th><th>Patience</th></tr></thead><tbody>${rows}</tbody></table></div>`
           : '<p class="muted">The ledger fills in as each decision closes.</p>'}
-      </section>`;
+      </section>
+      ${early ? amaniPanel(run, amaniSize) : ''}`;
   }
 
   function verdict(gpa) {
@@ -491,6 +580,12 @@
           <div class="stat"><div class="label">Suspensions</div><div class="value">${run.suspensions.length}</div></div>
           <div class="stat"><div class="label">Review delay</div><div class="value">${d.regDelay} mo</div></div>
           <div class="stat"><div class="label">Fines</div><div class="value">${money(d.fine)}</div></div>
+        </div>
+      </section>
+      <section class="panel reveal" aria-label="Telemetry">
+        <div class="reveal-pages">
+          <div class="reveal-page"><div class="label">${B.accuracy}</div><div class="value">${Math.round(run.accuracy)}%</div></div>
+          <div class="reveal-page turned"><div class="label">${B.hours}</div><div class="value">${(run.hours / 1e6).toFixed(1)} million</div><p class="small">${B.hoursNote}</p></div>
         </div>
       </section>
       ${epilogue}
@@ -600,6 +695,7 @@
         ${metric('Cash on hand', money(run.cash), run.cash < 0 ? '<span class="note warn">Negative: you are borrowing against the company.</span>' : '')}
         ${metric('Investor patience', Math.round(run.patience), bar(run.patience, 100, tone(run.patience, 50, 25)) + '<span class="note">Below 0, the board cuts your funding.</span>')}
         ${metric('Reach', `${run.reach.toFixed(1)}${t.reachLabel}`)}
+        ${metric(C.rollout.accuracy, `${Math.round(run.accuracy)}%`, bar(run.accuracy, 100) + `<span class="note">${C.rollout.accuracyNote}</span>`)}
         ${metric('Public safety', Math.round(run.safety), bar(run.safety, 100, tone(run.safety, 80, 60)))}
         ${run.welfareRevealed ? metric('Reviewer Welfare', Math.round(run.welfare), bar(run.welfare, 100, tone(run.welfare, 60, 40))) : ''}
         ${metric('Trust', Math.round(run.trust), bar(run.trust, 100, tone(run.trust)) + `<span class="note">Below ${D.FLOORS.trustGrowth}, growth stops.</span>`)}
@@ -620,10 +716,17 @@
     }).join('');
   }
 
+  let pendingFocus = null;
   function render() {
     renderTracker();
-    main.innerHTML = [viewBrief, viewDesign, viewOversight, viewRollout, viewDebrief][state.phase]();
+    const html = [viewBrief, viewDesign, viewOversight, viewRollout, viewDebrief][state.phase]();
+    main.innerHTML = (state.phase === 1 || state.phase === 2 ? telebar() : '') + html;
+    document.body.classList.toggle('takeover', !!main.querySelector('.takeover-panel'));
     renderSidebar();
+    if (pendingFocus) {
+      document.querySelector(pendingFocus)?.focus({ preventScroll: true });
+      pendingFocus = null;
+    }
     if (state.phase === 4) setTimeout(fillReference, 50);
   }
 
@@ -717,7 +820,7 @@
     x.fillRect(0, 0, W, H);
     x.fillStyle = 'rgba(21,17,14,0.07)';
     for (let i = 0; i < W; i += 16) for (let j = 0; j < H; j += 16) { x.beginPath(); x.arc(i, j, 2, 0, Math.PI * 2); x.fill(); }
-    x.fillStyle = '#e63946';
+    x.fillStyle = '#d62839';
     x.fillRect(0, 0, W, 190);
     x.lineWidth = 16;
     x.strokeStyle = '#15110e';
@@ -765,7 +868,7 @@
     });
 
     x.font = display(64);
-    x.fillStyle = '#e63946';
+    x.fillStyle = '#d62839';
     x.fillText(`GPA ${g.gpa.toFixed(2)}`, W / 2, 870);
     x.fillStyle = '#5f574d';
     x.font = '24px "Space Mono", Menlo, monospace';
@@ -885,6 +988,7 @@
       E.resolveEvent(state, Number(el.dataset.idx));
       if (!run.current.resolved) return;
       run.current.deltas = Object.fromEntries(keys.map((k) => [k, run[k] - before[k]]));
+      pendingFocus = '#event .outcome';
     },
     continue: () => advanceTo('continue'),
     'next-year': () => advanceTo('year'),
@@ -909,6 +1013,7 @@
     if (E.nextStep(state.run) !== expected) return true;
     E.advance(state);
     save();
+    pendingFocus = '#event';
     render();
     document.getElementById('event')?.scrollIntoView({ block: 'start' });
     return true;
@@ -919,7 +1024,7 @@
 
   document.addEventListener('click', (e) => {
     const el = e.target.closest('[data-action]');
-    if (!el || el.disabled) return;
+    if (!el || el.disabled || el.getAttribute('aria-disabled') === 'true') return;
     const name = el.dataset.action;
     if (!actions[name]) return;
     const handled = actions[name](el);

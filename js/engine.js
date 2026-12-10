@@ -234,6 +234,11 @@
       totalRev: 0,
       totalOpex: 0,
       lastNet: 0,
+      // Telemetry (display only): hours of footage reviewed by people, and what they taught SENTINEL.
+      hours: D.TELEMETRY.startHours,
+      labeled: D.TELEMETRY.startHours,
+      accuracy: accuracyFor(D.TELEMETRY.startHours),
+      tallied: 0,
     };
     for (const id of pivots.chosen) {
       const p = D.PIVOTS[id];
@@ -242,6 +247,25 @@
       if (p.patience) run.patience = Math.min(100, run.patience + p.patience);
     }
     return run;
+  }
+
+  function accuracyFor(labeled) {
+    const A = D.TELEMETRY.accuracy;
+    return A.base + (A.max - A.base) * (1 - Math.exp(-labeled / A.scale));
+  }
+
+  // Add up a finished year's review work. Flags set in that year count.
+  function tallyYear(run, y) {
+    if (y < 1 || run.tallied >= y) return;
+    const T = D.TELEMETRY;
+    const setBy = (f) => hasFlag(run, f) && run.flags[f] <= y;
+    let total = (D.CONTRACTOR.reviewers + (setBy('hired_reviewers') ? T.hiredReviewers : 0)) * T.hoursPerDay[run.contract.cap] * T.days;
+    if (hasFlag(run, 'double_shifts') && run.flags.double_shifts === y) total *= T.doubleShifts;
+    const share = Math.min(1, ...Object.entries(T.humanShare).filter(([f]) => setBy(f)).map(([, v]) => v));
+    run.hours += total * share;
+    run.labeled += total * share + total * (1 - share) * T.machineWeight;
+    run.accuracy = accuracyFor(run.labeled);
+    run.tallied = y;
   }
 
   // Shared year dynamics for both interactive and expected-value runs.
@@ -373,6 +397,7 @@
   function beginYear(state) {
     const run = state.run;
     const notes = [];
+    tallyYear(run, run.year);
     const y = yearDynamics(run, state.design, state.pivots, notes);
     run.yearInfo = { year: run.year, revenue: y.revenue, opex: y.opex, active: y.active, stalled: y.stalled, revealed: false, notes };
     const queue = [];
@@ -632,6 +657,7 @@
     const run = state.run;
     if (run.finished) return;
     run.finished = true;
+    tallyYear(run, run.year);
     for (const e of run.echoes) {
       if (e.done || e.surfaceYear == null) continue;
       e.done = true;

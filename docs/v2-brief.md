@@ -348,3 +348,13 @@ Implementation calls made in Phase 3 (open to change):
 - **Amani** gets a kinder goodbye if the player funded severance and placement.
 - **The "best option" check** plays 60 games at random. For every story event it estimates each option's final GPA from 12 random playouts. The 200-game check covers repeats, arc order and incidents before launch.
 
+Implementation calls made in Phase 4 (open to change):
+
+- **Brand red** is darkened from `#e63946` to `#d62839` so white text on it passes WCAG AA (4.97:1). The GPA score on yellow passes as large text. Dimmed phase and year markers use a muted text color instead of opacity.
+- **Unavailable options** use `aria-disabled` instead of `disabled`, so keyboard and screen reader users can reach them and hear why they are unavailable. After a choice, focus moves to the outcome; after Continue, to the new event.
+- **Scene art** is simple grayscale line drawing (a clock set to the scene's time, a face lit by a phone or monitor, hands at a keyboard, an empty chair, a lunch tray, a window). It is decorative and hidden from screen readers; every scene is also described in text.
+- **First-person captions** on the quiet events come from a floor lead (Year 1), Amani (Year 2) and an unnamed reviewer (Year 3), so they stay true whether or not Amani has left.
+- **The Year 2 takeover** hides the year header, ledger and sidebar until the player continues. The Restart button stays.
+- **Threat detection accuracy** is display only and changes no grade. It is computed from hours of footage labeled by people: 260 reviewers (380 if you delayed to hire), hours per day set by the footage cap, more in a double-shift year, less once synthetic footage or automated labeling takes over part of the work. The total hours are shown only at the debrief.
+- **Layout breakpoint** for the single-column layout moved from 1000px to 900px to match the compact telemetry bar.
+
