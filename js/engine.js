@@ -826,7 +826,7 @@
     return { dims, gpa, mean, roi: b.roi, value: b.value, net5: b.net5, terminal: b.terminal, business: b };
   }
 
-  // ---------- Principled Innovation map (v2 5.2) ----------
+  // ---------- "What your choices showed" (v2 5.2) ----------
 
   // Every moment where the player's choices showed or skipped a value, in game order.
   // Conditions for Phase I and II use the design as locked, not later contract changes.
