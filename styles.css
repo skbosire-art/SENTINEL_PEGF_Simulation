@@ -305,6 +305,10 @@ ul.spill li { font-family: var(--mono); font-size: 0.78rem; background: #fff1f2;
 .event.suspension { background: #fff1f2; }
 .event.tripwire { background: #fffbea; }
 .event.tripwire .sfx { background: var(--ink); }
+/* The arc's quiet events (Port Halcyon). Muted for now; Phase 4 adds the full quiet style tokens. */
+.event.quiet { background: #f3f3f1; color: #2b2b2b; border: 1px solid #8a8a86; box-shadow: none; border-radius: 2px; }
+.event.quiet h3 { font-family: Inter, system-ui, sans-serif; letter-spacing: 0; text-transform: none; }
+.event.quiet .kicker { background: #5f5f5b; }
 
 /* Amani's panel. Minimal muted look for now; Phase 4 adds the full quiet style tokens. */
 .amani { background: #f3f3f1; color: #2b2b2b; border: 1px solid #8a8a86; box-shadow: none; border-radius: 2px; }

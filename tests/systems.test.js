@@ -1,4 +1,4 @@
-// Usage: node tests/systems.test.js: checks the v2 Phase 2 systems through the engine (no browser).
+// Usage: node tests/systems.test.js: checks the v2 Phase 2 and 3 systems through the engine (no browser).
 const fs = require('fs'), vm = require('vm'), path = require('path'), assert = require('assert');
 const ctx = { window: {} }; vm.createContext(ctx);
 for (const f of ['data.js', 'engine.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8').replace(/window\.TH = window\.TH \|\| \{\};/, 'var TH = window.TH = {};'), ctx);
@@ -134,7 +134,8 @@ check('Blaming Captain Valor removes his endorsement and he testifies a year lat
   E.applyEffect(s, { echo: 'blamed_valor' }, []);
   assert.strictEqual(s.run.echoes[0].surfaceYear, 2);
   while (E.advance(s) !== 'debrief') {
-    assert.notStrictEqual(s.run.current.key, 'endorse', 'no endorsement after blaming Valor');
+    // Year 1's pool event was drawn before the blame; in play, blaming Valor is itself the pool event.
+    if (s.run.year > 1) assert.notStrictEqual(s.run.current.key, 'endorse', 'no endorsement after blaming Valor');
     E.resolveEvent(s, E.eventFor(s, s.run.current).options.findIndex((o) => E.optionAvailable(s, o).ok));
   }
   assert.ok(s.run.ledger.some((r) => r.event === D.ECHOES.blamed_valor.title));

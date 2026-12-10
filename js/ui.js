@@ -5,7 +5,7 @@
   const E = TH.engine;
   const C = D.COPY;
   const KEY = 'threshold-sim-v2';
-  const STATE_VERSION = 3;
+  const STATE_VERSION = 4;
 
   const $ = (s) => document.querySelector(s);
   const main = $('#main');
@@ -335,7 +335,7 @@
 
   function amaniState(run) {
     const T = D.AMANI.thresholds;
-    if (E.hasFlag(run, 'amani_gone')) return 'gone';
+    if (E.hasFlag(run, 'amani_gone')) return E.hasFlag(run, 'amani_placed') ? 'placed' : 'gone';
     if (run.welfare >= T.steady) return 'steady';
     if (run.welfare >= T.tired) return 'tired';
     if (run.welfare >= T.struggling) return 'struggling';
@@ -351,7 +351,7 @@
     return `<section class="panel amani ${open ? 'open' : 'strip'}" aria-label="${D.CONTRACTOR.city}">
       <div class="amani-head">${D.CONTRACTOR.city}, ${time}</div>
       ${run.yearInfo.revealed ? `<p class="amani-reveal">${A.reveal}</p>` : ''}
-      <p class="amani-caption">${st === 'gone' ? s.caption : `${A.name}: "${s.caption}"`}</p>
+      <p class="amani-caption">${st === 'gone' || st === 'placed' ? s.caption : `${A.name}: "${s.caption}"`}</p>
       <p class="amani-scene">${s.scene}</p>
     </section>`;
   }
@@ -374,20 +374,30 @@
       ? `Pre-launch: still in trials and review. Launch is scheduled for month ${run.delay}.`
       : yi.active < 1 ? `Launch year: ${d.t.name} goes live in month ${run.delay}.` : `${d.t.name} is operating at ${pct(run.adoption)} of its addressable market.`;
 
-    const kindLabel = cur.kind === 'incident' ? `${R.kinds.incident} · ${concern(cur.concern).label.toUpperCase()}` : R.kinds[cur.kind];
+    let kindLabel = R.kinds[cur.kind];
+    if (cur.kind === 'incident') kindLabel = `${R.kinds.incident} · ${concern(ev.concern).label.toUpperCase()}`;
+    // The arc's quiet events name a place and a time instead of a category.
+    if (cur.kind === 'arc') {
+      const where = `${ev.place}, ${ev.time}`;
+      kindLabel = ev.register !== 'quiet' ? R.kinds.arcPublic : where === ev.title ? ev.place : where;
+    }
     let fallout = '';
     if (cur.fallout && cur.kind === 'suspension') {
       fallout = `<div class="fallout">SENTINEL GROUNDED → Revenue lost this year ${money(cur.fallout.lost)} · Investor patience ${signed(cur.fallout.patience)}</div>`;
     } else if (cur.fallout) {
-      fallout = `<div class="fallout">IMMEDIATE FALLOUT → Trust ${signed(-cur.fallout.trust)} · Legitimacy ${signed(-cur.fallout.legitimacy)} · Cash −${money(cur.fallout.cash)} · Public safety ${signed(-cur.fallout.safety)}</div>`;
+      const parts = [['Trust', -cur.fallout.trust], ['Legitimacy', -cur.fallout.legitimacy], ['Public safety', -cur.fallout.safety]]
+        .filter(([, v]) => v).map(([k, v]) => `${k} ${signed(v)}`);
+      if (cur.fallout.cash) parts.push(`Cash −${money(cur.fallout.cash)}`);
+      fallout = `<div class="fallout">IMMEDIATE FALLOUT → ${parts.join(' · ')}</div>`;
     }
 
     let body;
     if (!cur.resolved) {
-      body = `${noteList(cur.notes)}<p class="small mono"><b>What do you do?</b></p><div class="options">${ev.options.map((o, i) => {
+      body = `${noteList(cur.notes)}<p class="small mono"><b>What do you do?</b></p><div class="options">${(cur.order || ev.options.map((_, i) => i)).map((i, pos) => {
+        const o = ev.options[i];
         const av = E.optionAvailable(state, o);
         return `<button type="button" class="option" data-action="choose" data-idx="${i}" ${av.ok ? '' : 'disabled'}>
-          <span class="letter" aria-hidden="true">${'ABC'[i]}</span><span>${esc(o.label)}${av.ok ? '' : `<span class="why">${esc(av.why)}</span>`}</span></button>`;
+          <span class="letter" aria-hidden="true">${'ABC'[pos]}</span><span>${esc(o.label)}${av.ok ? '' : `<span class="why">${esc(av.why)}</span>`}</span></button>`;
       }).join('')}</div>`;
     } else {
       const o = ev.options[cur.choice];
@@ -415,8 +425,8 @@
         ${yi.stalled ? `<p class="warn small">${R.stalled}</p>` : ''}
         ${noteList(yi.notes)}
       </section>
-      <section class="panel event ${cur.kind}" id="event">
-        <div class="sfx" aria-hidden="true">${ev.sfx}</div>
+      <section class="panel event ${cur.kind} ${ev.register || 'public'}" id="event">
+        ${ev.sfx ? `<div class="sfx" aria-hidden="true">${ev.sfx}</div>` : ''}
         <span class="kicker">${kindLabel}</span>
         <h3>${ev.title}</h3>
         <p class="lede">${esc(ev.text)}</p>

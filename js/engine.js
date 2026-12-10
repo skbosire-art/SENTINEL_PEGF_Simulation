@@ -213,6 +213,9 @@
       reach: 0,
       potentialMult: 1,
       revMult: 1,
+      reachMult: 1,
+      valueMult: 1,
+      extraAnnual: 0,
       mods: {},
       incidents: 0,
       crises: 0,
@@ -258,8 +261,8 @@
     }
     const tf = 0.4 + (0.6 * run.trust) / 100;
     const revenue = dd.annualRev * run.revMult * run.adoption * tf;
-    const opex = (active > 0 ? dd.t.opex * (0.5 + (0.5 * run.adoption) / pot) : dd.t.opex * 0.3) + dd.annualCompliance + dd.contractAnnual;
-    run.reach = dd.t.reachMax * dd.city.impactMult * run.adoption * tf;
+    const opex = (active > 0 ? dd.t.opex * (0.5 + (0.5 * run.adoption) / pot) : dd.t.opex * 0.3) + dd.annualCompliance + dd.contractAnnual + run.extraAnnual;
+    run.reach = dd.t.reachMax * dd.city.impactMult * run.adoption * tf * run.reachMult;
     run.cash += revenue - opex;
     run.totalRev += revenue;
     run.totalOpex += opex;
@@ -275,10 +278,11 @@
     return Math.min(0.95, Math.pow(residual, 1.4) * 0.9 * exposure);
   }
 
-  function applyIncidentHit(run, sev, w = 1, notes) {
+  // An incident hurts people, so it costs Public Safety. A secret coming out (echo) does not.
+  function applyIncidentHit(run, sev, w = 1, notes, { safety = true } = {}) {
     const dTrust = adjust(run, 'trust', -w * sev * 6, notes);
     const dLegit = adjust(run, 'legitimacy', -w * sev * (3 + 5 * D.CITY.reg), notes);
-    const dSafety = adjust(run, 'safety', -w * SEV_POINTS[sev], notes);
+    const dSafety = safety ? adjust(run, 'safety', -w * SEV_POINTS[sev], notes) : 0;
     run.cash -= w * sev * 40;
     return { trust: Math.round(-dTrust), legitimacy: Math.round(-dLegit), safety: Math.round(-dSafety), cash: w * sev * 40 };
   }
@@ -288,41 +292,93 @@
     adjust(run, 'legitimacy', 2.5 * w, notes);
   }
 
-  function pickMainEvent(state, y) {
+  // ---------- conditions and variants ----------
+
+  const launchedIn = (run) => 12 * run.year - run.delay > 0;
+
+  // How the Year 4 tribunal rules, from the employment model and what the player did.
+  function rulingFor(run) {
+    if (run.contract.model === 'inhouse') return 'inhouse';
+    if (['ignored_reviewers', 'double_shifts', 'nda_reviewers', 'dropped_reviewers'].some((f) => hasFlag(run, f))) return 'against';
+    if (run.contract.model === 'standards') return 'standards';
+    return 'cleared';
+  }
+
+  // Does `cond` hold? All keys must match; `any` holds if one of its conditions does.
+  function matches(state, cond, ctx = {}) {
+    if (!cond) return true;
     const run = state.run;
-    const incidentKeys = Object.keys(D.EVENTS).filter((c) => !run.used.includes(c));
-    let best = null;
-    for (const c of incidentKeys) {
-      const p = incidentChance(y.dd.residual[c], y.exposure);
-      if (rand(run) < p && (!best || p > best.p)) best = { c, p };
+    const sg = safeguardIds(state.design, state.pivots);
+    const c = run.contract;
+    const tests = {
+      flag: (v) => hasFlag(run, v),
+      notFlag: (v) => !hasFlag(run, v),
+      model: (v) => c.model === v,
+      notModel: (v) => c.model !== v,
+      cap: (v) => c.cap === v,
+      notCap: (v) => c.cap !== v,
+      pay: (v) => c.pay === v,
+      safeguard: (v) => sg.includes(v),
+      notSafeguard: (v) => !sg.includes(v),
+      rollout: (v) => state.design.rollout === v,
+      listened: (v) => state.design.listened.includes(v),
+      ruling: (v) => (ctx.ruling || rulingFor(run)) === v,
+      launched: (v) => launchedIn(run) === v,
+      any: (v) => v.some((x) => matches(state, x, ctx)),
+    };
+    return Object.entries(cond).every(([k, v]) => {
+      if (!tests[k]) throw new Error(`Unknown condition: ${k}`);
+      return tests[k](v);
+    });
+  }
+
+  // Index of the first matching variant, or -1.
+  function pickVariant(state, item, ctx) {
+    return (item.variants || []).findIndex((v) => matches(state, v.if, ctx));
+  }
+
+  function withVariant(item, i) {
+    if (i == null || i < 0) return item;
+    const { if: _, ...over } = item.variants[i];
+    return { ...item, ...over };
+  }
+
+  // ---------- the year's events ----------
+
+  // One public event per year from the pool: an incident if an open risk fires (only after
+  // launch), otherwise a dilemma. Nothing repeats. Drawn after the arc decision, so a choice
+  // like delaying launch counts.
+  function pickPoolEvent(state) {
+    const run = state.run;
+    const residual = derive(runDesign(state), state.pivots, run.mods).residual;
+    const exposure = launchedIn(run) ? 0.35 + 0.65 * run.adoption : 0.1;
+    const eligible = D.POOL.filter((e) => !run.used.includes(e.id) && matches(state, e.when));
+    const incidents = eligible.filter((e) => e.kind === 'incident');
+    const dilemmas = eligible.filter((e) => e.kind !== 'incident');
+    const p = (e) => incidentChance(residual[e.concern], exposure);
+    let pick = null;
+    let bestP = -1;
+    for (const e of incidents) {
+      const pe = p(e);
+      if (rand(run) < pe && pe > bestP) [pick, bestP] = [e, pe];
     }
-    // Captain Valor never endorses a company that blamed him.
-    const pool = D.OPPORTUNITIES.filter((o) => !run.used.includes(o.id) && !(o.id === 'endorse' && hasFlag(run, 'blamed_valor')));
+    if (!pick && dilemmas.length) pick = dilemmas[Math.floor(rand(run) * dilemmas.length)];
     // If every dilemma has been used, the most likely remaining incident fires instead.
-    if (!best && !pool.length && incidentKeys.length) {
-      best = incidentKeys.map((c) => ({ c, p: incidentChance(y.dd.residual[c], y.exposure) })).sort((a, b) => b.p - a.p)[0];
-    }
-    if (best) {
-      run.used.push(best.c);
-      return { kind: 'incident', key: best.c, concern: best.c };
-    }
-    const o = pool[Math.floor(rand(run) * pool.length)];
-    run.used.push(o.id);
-    return { kind: 'opportunity', key: o.id };
+    if (!pick && incidents.length) pick = [...incidents].sort((a, b) => p(b) - p(a))[0];
+    if (!pick) return null;
+    run.used.push(pick.id);
+    return { kind: pick.kind, key: pick.id };
   }
 
   function beginYear(state) {
     const run = state.run;
     const notes = [];
     const y = yearDynamics(run, state.design, state.pivots, notes);
-    // Until the Year 2 event exists (Phase 3), Year 2 itself reveals Reviewer Welfare.
-    let revealed = false;
-    if (!run.welfareRevealed && run.year >= D.REVIEWERS.revealYear) {
-      run.welfareRevealed = true;
-      revealed = true;
-    }
-    run.yearInfo = { year: run.year, revenue: y.revenue, opex: y.opex, active: y.active, stalled: y.stalled, revealed, notes };
-    const queue = [pickMainEvent(state, y)];
+    run.yearInfo = { year: run.year, revenue: y.revenue, opex: y.opex, active: y.active, stalled: y.stalled, revealed: false, notes };
+    const queue = [];
+    const arc = D.ARC.find((a) => a.year === run.year);
+    if (arc) queue.push({ kind: 'arc', key: arc.id });
+    queue.push({ kind: 'pool' }); // filled in by fillPool once it is next in line
     for (const e of run.echoes) {
       if (!e.done && e.surfaceYear === run.year) {
         e.done = true;
@@ -330,18 +386,46 @@
       }
     }
     run.queue = queue;
+    fillPool(state);
     nextEvent(state);
   }
 
+  // Replace the pool placeholder with this year's public event once nothing before it is left.
+  function fillPool(state) {
+    const run = state.run;
+    if (!run.queue.length || run.queue[0].kind !== 'pool') return;
+    const pick = pickPoolEvent(state);
+    if (pick) run.queue[0] = pick;
+    else run.queue.shift();
+  }
+
+  // Seeded Fisher-Yates, so option order is not a clue to the best answer.
+  function shuffled(run, n) {
+    const a = Array.from({ length: n }, (_, i) => i);
+    for (let i = n - 1; i > 0; i--) {
+      const j = Math.floor(rand(run) * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
   // Make the next queued event current and apply anything that happens before the choice.
+  // Variants are fixed here, so labels do not change after the player chooses.
   function nextEvent(state) {
     const run = state.run;
-    const cur = run.queue.shift();
+    fillPool(state);
+    const cur = { ...run.queue.shift() };
+    const base = sourceEvent(state, cur);
+    if (base.variants || base.options.some((o) => o.variants)) {
+      const ctx = { ruling: rulingFor(run) };
+      cur.variant = pickVariant(state, base, ctx);
+      cur.optionVariants = base.options.map((o) => pickVariant(state, o, ctx));
+    }
     const ev = eventFor(state, cur);
     const notes = [];
     let fallout = null;
     if (cur.kind === 'incident' || cur.kind === 'echo') {
-      fallout = applyIncidentHit(run, ev.severity, 1, notes);
+      fallout = applyIncidentHit(run, ev.severity, 1, notes, { safety: cur.kind === 'incident' });
       run.crises += 1;
       if (cur.kind === 'incident') run.incidents += 1; // Public Safety incidents, used by tripwires
     } else if (cur.kind === 'opportunity') {
@@ -349,6 +433,16 @@
     } else if (cur.kind === 'suspension') {
       fallout = { lost: cur.lost, patience: -D.SUSPENSION.patience };
     }
+    if (ev.pre) {
+      const before = { trust: run.trust, legitimacy: run.legitimacy, safety: run.safety, cash: run.cash };
+      applyEffect(state, ev.pre, notes);
+      fallout = Object.fromEntries(Object.entries(before).map(([k, v]) => [k, Math.round(v - run[k])]));
+    }
+    if (ev.reveals === 'welfare' && !run.welfareRevealed) {
+      run.welfareRevealed = true;
+      run.yearInfo.revealed = true;
+    }
+    cur.order = cur.kind === 'tripwire' ? ev.options.map((_, i) => i) : shuffled(run, ev.options.length);
     run.current = { ...cur, fallout, notes, resolved: false };
   }
 
@@ -385,13 +479,21 @@
     };
   }
 
-  function eventFor(state, cur) {
-    if (!cur) return null;
-    if (cur.kind === 'incident') return D.EVENTS[cur.key];
+  function sourceEvent(state, cur) {
+    if (cur.kind === 'arc') return D.ARC.find((a) => a.id === cur.key);
     if (cur.kind === 'echo') return D.ECHOES[cur.key];
     if (cur.kind === 'suspension') return D.SUSPENSION;
     if (cur.kind === 'tripwire') return tripwireEvent(state, cur);
-    return D.OPPORTUNITIES.find((o) => o.id === cur.key);
+    return D.POOL.find((e) => e.id === cur.key);
+  }
+
+  // The event as the player sees it, with the variants fixed when it appeared.
+  function eventFor(state, cur) {
+    if (!cur) return null;
+    const base = sourceEvent(state, cur);
+    if (cur.variant == null && !cur.optionVariants) return base;
+    const ev = withVariant(base, cur.variant);
+    return { ...ev, options: base.options.map((o, i) => withVariant(o, cur.optionVariants && cur.optionVariants[i])) };
   }
 
   function optionAvailable(state, opt) {
@@ -420,7 +522,24 @@
       run.lastNet -= lost;
       run.totalRev -= lost;
     }
-    if (e.setModel) run.contract.model = e.setModel;
+    if (e.setContract) Object.assign(run.contract, e.setContract);
+    if (e.annual) run.extraAnnual += e.annual;
+    if (e.valueMult) run.valueMult *= e.valueMult;
+    if (e.reachMult) {
+      run.reachMult *= e.reachMult;
+      run.reach *= e.reachMult;
+    }
+    if (e.delay) {
+      // Months added to launch. If SENTINEL is already running this year, those months of revenue are lost too.
+      const months = run.yearInfo ? run.yearInfo.active * 12 : 0;
+      if (months > 0) {
+        const lost = (run.yearInfo.revenue * Math.min(e.delay, months)) / months;
+        run.cash -= lost;
+        run.lastNet -= lost;
+        run.totalRev -= lost;
+      }
+      run.delay += e.delay;
+    }
     if (e.residual) {
       const dd = derive(runDesign(state), state.pivots, run.mods);
       for (const [k, m] of Object.entries(e.residual)) {
@@ -460,6 +579,7 @@
       }
     });
     run.queue = [...front, ...run.queue];
+    fillPool(state);
   }
 
   function resolveEvent(state, idx) {
@@ -532,7 +652,7 @@
 
   function grade(run, d) {
     const net5 = run.cash - D.BUDGET;
-    const terminal = Math.max(0, run.lastNet) * 2.5;
+    const terminal = Math.max(0, run.lastNet) * 2.5 * (run.valueMult || 1);
     const value = net5 + terminal - d.overBudget * 0.5;
     const roi = value / d.capex;
     const reachFrac = run.reach / d.t.reachMax;
@@ -560,9 +680,9 @@
     for (let i = 0; i < D.YEARS; i++) {
       const y = yearDynamics(run, design, pivots);
       let pAny = 0;
-      for (const c of Object.keys(D.EVENTS)) {
-        const p = incidentChance(y.dd.residual[c], y.exposure) / 2; // each incident can fire once
-        applyIncidentHit(run, D.EVENTS[c].severity, p);
+      for (const ev of D.POOL.filter((e) => e.kind === 'incident')) {
+        const p = incidentChance(y.dd.residual[ev.concern], y.exposure) / 2; // each incident can fire once
+        applyIncidentHit(run, ev.severity, p);
         pAny += p;
       }
       applyCleanYear(run, Math.max(0, 1 - pAny));
@@ -593,7 +713,7 @@
     clamp, emptyDesign, emptyPivots, missing, isComplete, safeguardIds, contractTerms, capexOf, derive,
     pressureLabel, riskLabel, tripwireRule,
     startRun, beginYear, eventFor, optionAvailable, resolveEvent, nextStep, advance, finishRun,
-    applyEffect, hasFlag,
+    applyEffect, hasFlag, matches, rulingFor,
     grade, simulateExpected, referencePath, letter,
   };
 })();

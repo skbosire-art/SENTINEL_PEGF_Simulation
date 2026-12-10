@@ -48,7 +48,13 @@ function play(state, choose) {
 }
 
 const randomChoice = (state, ev) => pick(ev.options.map((o, j) => [o, j]).filter(([o]) => E.optionAvailable(state, o).ok))[1];
-const firstChoice = (state, ev) => ev.options.findIndex((o) => E.optionAvailable(state, o).ok);
+// "Always A": the first available option as shown on screen (options are shuffled).
+const firstChoice = (state, ev) => state.run.current.order.find((i) => E.optionAvailable(state, ev.options[i]).ok);
+// The option tagged `kindest` when available, else always A.
+const kindestChoice = (state, ev) => {
+  const k = ev.options.findIndex((o) => o.kindest && E.optionAvailable(state, o).ok);
+  return k >= 0 ? k : firstChoice(state, ev);
+};
 
 const N = Number(process.argv[2] || 3000), kinds = {}, gpas = [];
 const stats = { defunded: 0, suspended: 0, tripFired: 0, kept: 0, broken: 0, echoesSurfaced: 0, epilogue: 0, amaniGone: 0, events: 0 };
@@ -79,10 +85,13 @@ const pctOf = (n) => `${((100 * n) / N).toFixed(1)}%`;
 console.log(`${N} games OK. GPA p10 ${gpas[N * 0.1 | 0].toFixed(2)} median ${gpas[N / 2 | 0].toFixed(2)} p90 ${gpas[N * 0.9 | 0].toFixed(2)} max ${gpas[N - 1].toFixed(2)}`);
 console.log(`defunded ${pctOf(stats.defunded)} · suspended at least once ${pctOf(stats.suspended)} · Amani gone ${pctOf(stats.amaniGone)} · events/game ${(stats.events / N).toFixed(2)}`);
 console.log(`tripwires fired ${stats.tripFired} (kept ${stats.kept}, broken ${stats.broken}) · echoes surfaced ${stats.echoesSurfaced} · epilogue entries ${stats.epilogue}`);
+console.log('');
 console.log(Object.entries(kinds).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k}: ${v}`).join('\n'));
 
-// Always-first-option, for comparison with random play.
-const firsts = [];
-for (let i = 0; i < 1000; i++) firsts.push(play(randomState(), firstChoice).gpa);
-firsts.sort((a, b) => a - b);
-console.log(`\nfirst available option, 1000 games: median GPA ${firsts[500].toFixed(2)} max ${firsts[999].toFixed(2)}`);
+// Fixed strategies, for comparison with random play.
+for (const [name, choose] of [['always A (first option on screen)', firstChoice], ['always the kindest option', kindestChoice]]) {
+  const g = [];
+  for (let i = 0; i < 1000; i++) g.push(play(randomState(), choose).gpa);
+  g.sort((a, b) => a - b);
+  console.log(`${name}, 1000 games: median GPA ${g[500].toFixed(2)} max ${g[999].toFixed(2)}`);
+}

@@ -16,7 +16,7 @@ network, through four phases in Meridian City:
 |---|---|
 | **PH-I Design** | Listen to three of six groups first. Then set the rollout speed, choose safeguards, set the Port Halcyon reviewer contract, and write one or two tripwires. |
 | **PH-II Oversight** | Stakeholders react. Regulators set a review delay and fine based on your worst open risk. Choose pivots or retrofit safeguards at 1.5× cost. |
-| **PH-III Rollout** | Five years. Incidents are drawn from the risks you left open. Years without incidents bring dilemmas. Secrets can come back, tripwires fire, and floors bite: Legitimacy at 0 grounds SENTINEL, and investor patience below 0 ends the game. |
+| **PH-III Rollout** | Five years, each with one story event (The Backlog, Port Halcyon at 2:47 a.m., The Exit, The Ruling, Every City Wants One) and one public event. Incidents come from the risks you left open, once SENTINEL has launched. Options are shuffled. Secrets can come back, tripwires fire, and floors bite: Legitimacy at 0 grounds SENTINEL, and investor patience below 0 ends the game. |
 | **PH-IV Debrief** | Letter grades for Innovation & Impact, Public Safety, Reviewer Welfare, Trust, Legitimacy and Financial Health, a Year 6 epilogue, real-world parallels, discussion questions, certificate and results export. |
 
 Plan on about 20 minutes.
@@ -51,14 +51,17 @@ archive/          content removed during the v2 rebuild (see archive/README.md)
 ### Editing content
 
 Most changes only touch `js/data.js`. SENTINEL has a hidden risk profile across three concerns
-(safety, misuse, privacy). Safeguards and pivots reduce specific concerns, and each concern has one
-incident event. How the model works is described in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+(safety, misuse, privacy). Safeguards and pivots reduce specific concerns. Story events live in
+`ARC` (one per year) and `POOL` (public events with conditions), and choices that come back later
+live in `ECHOES`. Every event has three options, a `register` (`public` or `quiet`) and one option
+tagged `kindest`. How the model works is described in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ### Checking after edits
 
 ```sh
 node tools/fuzz.js 3000       # thousands of random games: invariants, GPA spread, incident rates
 node tests/systems.test.js    # Listen First, tripwires, echoes, floors and spill-over
+node tests/events.test.js     # the five-year arc, the event pool, variants, shuffled options, "best option" share
 node tools/smoke.mjs          # full playthrough in headless Chrome, screenshots in /tmp/threshold-shots
 ```
 

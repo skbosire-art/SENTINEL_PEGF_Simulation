@@ -330,7 +330,21 @@ Implementation calls made in Phase 2 (open to change):
 
 - Listen First is binding: the three meetings are held (locked) before the rest of the design opens, so players cannot preview all six groups.
 - The Reviewer care program's 40% shield applies to all Reviewer Welfare damage, including the yearly drift from contract terms. Quiet events do not exist until Phase 3.
-- Until the Year 2 event exists (Phase 3), the start of Year 2 itself reveals Reviewer Welfare.
+- Until the Year 2 event exists (Phase 3), the start of Year 2 itself reveals Reviewer Welfare. *(Replaced in Phase 3: the Year 2 event reveals it.)*
 - `state.flags` is a plain object (`flag → year set`) rather than a `Set`, so it can be saved to `localStorage`.
 - Emergency suspension and tripwire events can recur. They are floor rules, not story events, so they are exempt from "no event fires twice".
 - Choices that come back later are marked explicitly in data with `echo:`. They are not detected from the words "quietly" or "say nothing". "Say nothing" inside Fast-Track Files is a reaction to a scandal that is already public, so it does not start a new one.
+
+Implementation calls made in Phase 3 (open to change):
+
+- **A year** is the arc event, then one public pool event, then any secrets coming back. Tripwires and suspensions jump the queue when they fire.
+- **The pool event is drawn after the arc decision**, so delaying launch in The Backlog counts. Incidents are only eligible once SENTINEL has launched (fixes v1 bug B8). Each eligible incident rolls against its open risk and the most likely hit wins. If none hits, a random eligible dilemma is drawn. The Whistleblower stays in the pool alongside the six named in 3.2.
+- **Variants.** Events and options can have `variants: [{ if, ... }]`. The first match replaces the text, label, effect or outcome. They are fixed when the event appears, so a label never changes after the choice. Conditions available: flag, notFlag, model, notModel, cap, notCap, pay, safeguard, notSafeguard, rollout, listened, ruling, launched and any.
+- **The ruling** is `inhouse` if reviewers are employed directly, otherwise `against` if the player used double shifts, NDAs, ignored the reviewers or dropped them, otherwise `standards` if the contract set standards, otherwise `cleared`. A ruling against you costs Legitimacy 8 and Trust 4 before the choice.
+- **Option order** is shuffled with the run's seeded random number generator every time an event appears. Tripwire events keep "keep the promise" first.
+- **Secrets coming back** (echoes) cost Trust, Legitimacy and cash when they surface, but no longer cost Public Safety. Nobody is hurt by a leak.
+- **New effects:** `delay` (months to launch, and lost revenue if SENTINEL is already running that year), `setContract` (replaces `setModel`), `annual` (a new yearly cost), `valueMult` (business value at the end) and `reachMult` (people protected).
+- **New names:** the cheaper vendor in The Exit is **Northquay Labeling**. Two new secrets: the reviewers' NDAs, and a label error from automated labeling (Year 5, so it only lands in the epilogue).
+- **Amani** gets a kinder goodbye if the player funded severance and placement.
+- **The "best option" check** plays 60 games at random. For every story event it estimates each option's final GPA from 12 random playouts. The 200-game check covers repeats, arc order and incidents before launch.
+

@@ -63,11 +63,19 @@ await click('[data-action=submit-review]'); await shot('review-modal', false); a
 await click('[data-action=begin-ops]');
 const yearNow = () => ev('JSON.parse(localStorage.getItem("threshold-sim-v2")).run.year');
 let steps = 0;
+const orders = [];
+let firstEvent = null;
 for (; steps < 40; steps++) {
   const y = await yearNow();
   const tag = `y${y}-e${steps}`;
   if (steps === 0) await shot('year1');
   await grabText(tag);
+  const look = JSON.parse(await ev(`JSON.stringify((() => { const e = document.getElementById('event'); return {
+    kicker: e.querySelector('.kicker').textContent, sfx: !!e.querySelector('.sfx'), quiet: e.classList.contains('quiet'),
+    letters: [...e.querySelectorAll('.option .letter')].map((x) => x.textContent).join(''),
+    idx: [...e.querySelectorAll('.option')].map((x) => x.dataset.idx).join('') }; })())`));
+  if (steps === 0) firstEvent = look;
+  orders.push(look.idx);
   await click('.option:not([disabled])');
   await grabText(tag + '-resolved');
   if (y === 2 && !pageText.shotY2) { pageText.shotY2 = ''; await shot('year2'); }
@@ -93,6 +101,14 @@ console.log(leaks.length ? 'REVIEWER WELFARE LEAKED ON: ' + leaks.join(', ') : `
 const shownY2 = Object.entries(pageText).some(([k, t]) => /^y2/.test(k) && /reviewer welfare/i.test(t));
 console.log(shownY2 ? 'Reviewer Welfare revealed in Year 2' : 'REVIEWER WELFARE NOT SHOWN IN YEAR 2');
 console.log('Tripwire measures offered without the reviewer visit:', twOptions);
+// Phase 3: the five-year arc, the quiet register and shuffled options.
+const arcTitles = JSON.parse(await ev('JSON.stringify(TH.data.ARC.map((a) => a.title))'));
+const missingArc = arcTitles.filter((t) => !Object.values(pageText).some((x) => x.includes(t)));
+console.log(missingArc.length ? 'ARC EVENTS NOT SHOWN: ' + missingArc.join(', ') : `All ${arcTitles.length} arc events shown`);
+const quietOk = firstEvent.quiet && !firstEvent.sfx && firstEvent.kicker === 'Port Halcyon, 6:00 a.m.' && firstEvent.letters === 'ABC';
+console.log(quietOk ? `Year 1 opens quietly: "${firstEvent.kicker}", no sound effect, options ${firstEvent.letters}` : 'YEAR 1 NOT QUIET: ' + JSON.stringify(firstEvent));
+const shuffledSeen = orders.some((o) => o.length === 3 && o !== '012');
+console.log(shuffledSeen ? `Options shuffled (orders seen: ${[...new Set(orders)].join(' ')})` : 'OPTIONS NEVER SHUFFLED');
 const twLeak = /reviewer welfare/i.test(twOptions);
-if (errors.length || hits.length || leaks.length || !shownY2 || twLeak) process.exitCode = 1;
+if (errors.length || hits.length || leaks.length || !shownY2 || twLeak || missingArc.length || !quietOk || !shuffledSeen) process.exitCode = 1;
 ws.close(); chrome.kill();

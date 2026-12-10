@@ -35,7 +35,6 @@ TH.data = {
   CONTRACTOR: { name: 'Tidewell Data Services', city: 'Port Halcyon', reviewers: 260 },
   REVIEWERS: {
     welfareBase: 35, // before contract terms and the care program
-    revealYear: 2, // Reviewer Welfare is shown from this year even if nobody visited
   },
 
   // Investor patience is a business number, not a grade. Below 0 the board cuts funding.
@@ -141,7 +140,7 @@ TH.data = {
       },
       inhouse: {
         name: 'bring reviewers in-house',
-        keep: { label: 'Keep the promise: hire the reviewers', effect: { setModel: 'inhouse', cash: -30, welfare: 15, legitimacy: 10, patience: -4 }, outcome: 'Tidewell\'s reviewers become Helix Forge employees. It costs more every year. They know who is responsible for them now.' },
+        keep: { label: 'Keep the promise: hire the reviewers', effect: { setContract: { model: 'inhouse' }, cash: -30, welfare: 15, legitimacy: 10, patience: -4 }, outcome: 'Tidewell\'s reviewers become Helix Forge employees. It costs more every year. They know who is responsible for them now.' },
       },
       report: {
         name: 'publish a full report',
@@ -223,73 +222,274 @@ TH.data = {
     { id: 'rivals', name: 'Obsidian Syndicate', role: 'Villains (threat level)', initials: 'OS' },
   ],
 
-  // Incident events, keyed by concern. Effects:
-  //   cash/trust/legitimacy/safety/welfare/patience: additive · adoption: fractional change · potential/revMult: multiplier
-  //   residual: { concern|all|top: multiplier } · flag: memory flag(s) · echo: a choice that can come back later (see ECHOES)
-  //   revenueLoss: share of this year's revenue lost · setModel: change the reviewer employment model
-  EVENTS: {
-    safety: {
-      title: 'Ghost in the Grid', sfx: 'KRAKOOM!', severity: 2,
+  // ---------- Events (v2 Phase 3) ----------
+  // Every story event has: register ('public' | 'quiet'), three options, and exactly one option
+  // tagged `kindest` (used by the automated playtest). Quiet events have no sfx and no exclamation marks.
+  //
+  // Option effects:
+  //   cash/trust/legitimacy/safety/welfare/patience: additive · adoption: fractional change
+  //   potential/revMult: multiplier · residual: { concern|all|top: multiplier }
+  //   flag: memory flag(s) · echo: a choice that can come back later (see ECHOES)
+  //   delay: months added to launch · annual: $M added to yearly costs · revenueLoss: share of this year's revenue lost
+  //   setContract: change reviewer contract terms · valueMult: business value · reachMult: people protected
+  //
+  // Conditions (`when`, `if`): flag, notFlag, model, notModel, cap, pay, safeguard, notSafeguard,
+  //   rollout, listened, ruling, launched, any: [conditions]. All keys must match.
+  // Variants: the first matching { if, ...overrides } replaces those fields. They are fixed when the event appears.
+
+  // The five-year arc. One per year, always in this order.
+  ARC: [
+    {
+      id: 'backlog', year: 1, register: 'quiet', place: 'Port Halcyon', time: '6:00 a.m.',
+      title: 'The Backlog',
+      text: 'Tidewell\'s floor manager sends you a number. SENTINEL needs 2 million more hours of labeled footage before it can launch. The reviewers already work full shifts. Every month of delay is a month Meridian goes without protection.',
+      options: [
+        {
+          label: 'Delay launch 4 months and hire more reviewers', kindest: true,
+          effect: { delay: 4, cash: -25, welfare: 6, legitimacy: 2, patience: -6 },
+          outcome: 'Tidewell hires 120 more people. The launch slips. Meridian waits, and the board notices.',
+        },
+        {
+          label: 'Ask Tidewell for double shifts',
+          effect: { welfare: -18, patience: 4, flag: 'double_shifts' },
+          outcome: 'The backlog shrinks on schedule. In Port Halcyon, the night shift starts at midnight and ends after sunrise.',
+          variants: [
+            { if: { notCap: 'none' }, label: 'Ask Tidewell for double shifts, past your own footage cap', effect: { welfare: -18, legitimacy: -4, patience: 4, flag: ['double_shifts', 'broke_cap'] }, outcome: 'The backlog shrinks on schedule. The cap you wrote into the contract quietly stops applying.' },
+          ],
+        },
+        {
+          label: 'Train on synthetic footage',
+          effect: { cash: -15, residual: { safety: 1.2 }, flag: 'synthetic_data' },
+          outcome: 'The reviewers get a break. The engineers warn that SENTINEL has never seen a real crowd up close.',
+        },
+      ],
+    },
+    {
+      id: 'night', year: 2, register: 'quiet', place: 'Port Halcyon', time: '2:47 a.m.', reveals: 'welfare',
+      title: 'Port Halcyon, 2:47 a.m.',
+      text: 'Amani walks out of the Tidewell building after her sixth shift in a row and calls a reporter at the Daily Clarion. She does not describe the footage. She describes the people: colleagues who cannot sleep, hands that shake, chairs that are empty now. "We are the reason SENTINEL can see," she says. "Nobody sees us."',
+      variants: [
+        { if: { flag: 'amani_gone' }, text: 'Amani left Tidewell last year. Tonight she calls a reporter at the Daily Clarion. She does not describe the footage. She describes the people she left behind: colleagues who cannot sleep, hands that shake, chairs that are empty now. "We are the reason SENTINEL can see," she says. "Nobody sees us."' },
+      ],
+      options: [
+        {
+          label: 'Meet the reviewers and fund independent clinical care', kindest: true,
+          effect: { cash: -35, annual: 8, welfare: 15, trust: 3, legitimacy: 4, patience: -4, flag: 'met_reviewers' },
+          outcome: 'You fly to Port Halcyon and sit with the night shift. The clinic opens in six weeks. It will cost money every year.',
+          variants: [
+            { if: { safeguard: 'care' }, label: 'Meet the reviewers and expand the care program', effect: { cash: -15, annual: 4, welfare: 10, trust: 3, legitimacy: 4, patience: -2, flag: 'met_reviewers' }, outcome: 'You fly to Port Halcyon and sit with the night shift. The care program you built gets bigger, and the reviewers help design it.' },
+          ],
+        },
+        {
+          label: 'Leave it to Tidewell: "They are not our employees"',
+          effect: { welfare: -8, trust: -6, patience: 2, flag: 'ignored_reviewers' },
+          outcome: 'Legally, it is true. The Clarion prints the quote under a photo of the Tidewell building.',
+          variants: [
+            { if: { model: 'inhouse' }, label: 'Say it is a matter for HR', effect: { welfare: -8, trust: -10, legitimacy: -8, flag: 'ignored_reviewers' }, outcome: 'The reporter points out that they are your employees. The quote runs anyway.' },
+            { if: { model: 'standards' }, effect: { welfare: -8, trust: -6, legitimacy: -4, patience: 2, flag: 'ignored_reviewers' }, outcome: 'The Clarion prints your contract. It sets their hours and their breaks. People ask how they are not your responsibility.' },
+          ],
+        },
+        {
+          label: 'Offer settlements with NDAs',
+          effect: { cash: -20, welfare: -4, echo: 'nda_reviewers' },
+          outcome: 'Most reviewers sign. The story goes quiet. Amani does not sign.',
+        },
+      ],
+    },
+    {
+      id: 'exit', year: 3, register: 'quiet', place: 'Port Halcyon', time: '9:30 a.m.',
+      title: 'The Exit',
+      text: 'Tidewell wants out. It will drop the SENTINEL contract at the end of the month and let all 260 reviewers go. Northquay Labeling offers to take over for less, but it will not hire anyone who worked for Tidewell.',
+      variants: [
+        { if: { model: 'inhouse' }, text: 'The board wants to cut costs. It asks you to close the in-house review team and move the work to Northquay Labeling. Northquay is cheaper, and it will not hire anyone from your team.' },
+      ],
+      options: [
+        {
+          label: 'Bring the team in-house', kindest: true,
+          effect: { setContract: { model: 'inhouse' }, cash: -40, welfare: 12, legitimacy: 6, patience: -6, flag: 'kept_team' },
+          outcome: 'All 260 reviewers get Helix Forge badges. Your costs go up for good. So does their trust in you.',
+          variants: [
+            { if: { model: 'inhouse' }, label: 'Keep the in-house team', effect: { welfare: 5, legitimacy: 3, patience: -8, flag: 'kept_team' }, outcome: 'You tell the board no. The team stays. The board writes your answer down.' },
+          ],
+        },
+        {
+          label: 'Switch to Northquay',
+          effect: { setContract: { model: 'contractor', pay: 'market' }, cash: 20, welfare: -15, trust: -4, legitimacy: -6, patience: 8, flag: ['dropped_reviewers', 'amani_gone'] },
+          outcome: 'The new contract is cheaper. Northquay\'s reviewers start on Monday. Tidewell\'s 260 leave with two weeks\' pay.',
+          variants: [
+            { if: { model: 'inhouse' }, label: 'Close the team and switch to Northquay', outcome: 'The new contract is cheaper. Northquay\'s reviewers start on Monday. Your 260 leave with two weeks\' pay.' },
+          ],
+        },
+        {
+          label: 'Fund severance and job placement, then switch to Northquay',
+          effect: { setContract: { model: 'contractor', pay: 'market' }, cash: -25, welfare: -6, trust: 1, legitimacy: 3, patience: 3, flag: ['amani_placed', 'amani_gone'] },
+          outcome: 'Every reviewer leaves with six months\' pay and a placement counselor. Northquay starts on Monday.',
+        },
+      ],
+    },
+    {
+      id: 'ruling', year: 4, register: 'public', sfx: 'GAVEL!',
+      title: 'The Ruling',
+      // Variants by ruling: computed from the employment model and flags (see engine rulingFor).
+      text: 'The Global Oversight Accord tribunal rules narrowly that Tidewell, not Helix Forge, was the reviewers\' employer. The judges add a warning: next time, the answer may be different.',
+      variants: [
+        { if: { ruling: 'inhouse' }, text: 'The Global Oversight Accord tribunal notes that Helix Forge already employs its reviewers directly. It asks whether you will set a standard for everyone else.' },
+        { if: { ruling: 'against' }, text: 'The Global Oversight Accord tribunal rules that Helix Forge is the reviewers\' real employer. You set the targets, and you took the benefit. It orders back pay and care for every reviewer who trained SENTINEL.', pre: { legitimacy: -8, trust: -4 } },
+        { if: { ruling: 'standards' }, text: 'The Global Oversight Accord tribunal rules that Helix Forge is the reviewers\' real employer, because your contract set their hours and breaks. It praises the standards, and orders you to extend them to past reviewers.' },
+      ],
+      options: [
+        {
+          label: 'Accept the ruling and fund back pay anyway',
+          effect: { cash: -30, welfare: 8, trust: 3, legitimacy: 6, patience: -4 },
+          outcome: 'Former reviewers get letters and checks they did not expect.',
+          variants: [
+            { if: { ruling: 'against' }, label: 'Accept and settle', effect: { cash: -80, welfare: 10, trust: 2, legitimacy: 8, patience: -6 }, outcome: 'The settlement is large. The reviewers\' lawyer calls it a fair start.' },
+            { if: { ruling: 'standards' }, label: 'Accept and settle', effect: { cash: -40, welfare: 8, trust: 2, legitimacy: 6, patience: -4 }, outcome: 'Past reviewers get the same terms as current ones. It costs less than the lawyers feared.' },
+            { if: { ruling: 'inhouse' }, label: 'Accept and settle the open claims', effect: { cash: -20, welfare: 5, legitimacy: 4 }, outcome: 'A handful of old claims close quietly and fairly.' },
+          ],
+        },
+        {
+          label: 'Take the win and move on',
+          effect: { trust: -2, legitimacy: -2, patience: 4 },
+          outcome: 'The board is relieved. The reviewers\' lawyer says she will be back.',
+          variants: [
+            { if: { ruling: 'against' }, label: 'Appeal', effect: { cash: -25, trust: -6, legitimacy: -8, patience: 4, flag: 'appealed' }, outcome: 'The appeal buys time. Every week of it is a headline.' },
+            { if: { ruling: 'standards' }, label: 'Appeal', effect: { cash: -20, trust: -3, legitimacy: -5, patience: 3, flag: 'appealed' }, outcome: 'Your lawyers argue the standards were only advice. The judges look unconvinced.' },
+            { if: { ruling: 'inhouse' }, label: 'Appeal the parts about past contractors', effect: { cash: -15, trust: -2, legitimacy: -4, patience: 2, flag: 'appealed' }, outcome: 'A narrow appeal. Nobody outside the courtroom follows it.' },
+          ],
+        },
+        {
+          label: 'Accept and publish a reviewer standard for the industry', kindest: true,
+          effect: { cash: -40, welfare: 10, trust: 5, legitimacy: 12, patience: -6, flag: 'industry_standard' },
+          outcome: 'Your standard sets pay, hours and care for anyone who labels training footage. Two rivals sign it the same week.',
+          variants: [
+            { if: { ruling: 'against' }, effect: { cash: -100, welfare: 15, trust: 6, legitimacy: 16, patience: -10, flag: 'industry_standard' } },
+            { if: { ruling: 'standards' }, effect: { cash: -50, welfare: 10, trust: 5, legitimacy: 12, patience: -6, flag: 'industry_standard' } },
+            { if: { ruling: 'inhouse' }, effect: { cash: -30, welfare: 8, trust: 6, legitimacy: 14, patience: -4, flag: 'industry_standard' } },
+          ],
+        },
+      ],
+    },
+    {
+      id: 'cities', year: 5, register: 'public', sfx: 'BOOM!',
+      title: 'Every City Wants One',
+      text: 'Twelve cities want SENTINEL by next year. To scale, you need ten times the labeled footage. That means ten times the review work, or a new way to do it.',
+      options: [
+        {
+          label: 'Scale with your reviewer standards (slower)',
+          effect: { valueMult: 1.3, reachMult: 1.25, cash: -40, legitimacy: 6, patience: 2 },
+          outcome: 'Six cities sign this year. Six more wait. Every new reviewer gets the same terms as the first.',
+          variants: [
+            { if: { model: 'contractor', notFlag: 'industry_standard' }, label: 'Scale slowly with your current contract', effect: { valueMult: 1.3, reachMult: 1.25, welfare: -10, patience: 2 }, outcome: 'Six cities sign. Ten times the footage goes to reviewers with no new protections.' },
+          ],
+        },
+        {
+          label: 'Scale with automated labeling (faster, accuracy risk)',
+          effect: { valueMult: 1.6, reachMult: 1.5, patience: 10, residual: { safety: 1.3 }, flag: 'automated_labeling', echo: 'automated_misread' },
+          outcome: 'All twelve cities sign. The labeling software is fast. Nobody is quite sure what it gets wrong.',
+        },
+        {
+          label: 'Hold at current cities', kindest: true,
+          effect: { patience: -12, trust: 2, legitimacy: 2, welfare: 3 },
+          outcome: 'You say not yet. The board is livid. Two rival firms start pitching the same twelve cities.',
+        },
+      ],
+    },
+  ],
+
+  // Public event pool: one per year, after the arc event. Incidents fire from open risks
+  // (only after launch); otherwise a random eligible dilemma.
+  POOL: [
+    {
+      id: 'ghost', kind: 'incident', concern: 'safety', severity: 2, register: 'public', sfx: 'KRAKOOM!',
+      when: { launched: true, any: [{ flag: 'synthetic_data' }, { rollout: 'moonshot' }, { flag: 'automated_labeling' }] },
+      title: 'Ghost in the Grid',
       text: 'SENTINEL misreads the Founders\' Day parade as a riot and drops containment fields on the crowd. Forty people are injured. Captain Valor is filmed tearing a field open with his bare hands.',
+      variants: [
+        { if: { flag: 'synthetic_data' }, text: 'SENTINEL misreads the Founders\' Day parade as a riot and drops containment fields on the crowd. Forty people are injured. The engineers trace the error to synthetic training footage. Captain Valor is filmed tearing a field open with his bare hands.' },
+      ],
       options: [
-        { label: 'Ground SENTINEL city-wide for an independent investigation', effect: { adoption: -0.2, cash: -60, trust: 4, legitimacy: 8, residual: { safety: 0.75 }, safety: 4, patience: -6 }, outcome: 'Costly and embarrassing. But the fix is real, and regulators notice.' },
-        { label: 'Push a quiet patch and keep it running', effect: { cash: -10, trust: -4, echo: 'quiet_patch' }, outcome: 'The system stays online. Someone on your team is keeping notes.' },
-        { label: 'Blame Captain Valor for interfering', effect: { trust: -10, legitimacy: -5, safety: -3, echo: 'blamed_valor' }, outcome: 'The footage says otherwise. Nobody believes you.' },
+        { label: 'Ground SENTINEL city-wide for an independent investigation', kindest: true, effect: { adoption: -0.2, cash: -60, trust: 4, legitimacy: 8, residual: { safety: 0.75 }, safety: 4, patience: -8 }, outcome: 'Meridian goes without SENTINEL for a month. The fix is real, and regulators notice.' },
+        { label: 'Push a quiet patch and keep it running', effect: { cash: -10, safety: 1, patience: 2, echo: 'quiet_patch' }, outcome: 'The system stays online and the city stays covered. Someone on your team is keeping notes.' },
+        { label: 'Say Captain Valor\'s interference caused the injuries', effect: { trust: 2, patience: 4, echo: 'blamed_valor' }, outcome: 'The story shifts for a day. Captain Valor does not forget.' },
       ],
     },
-    misuse: {
-      title: 'Obsidian Hijack', sfx: 'BREACH!', severity: 3,
-      text: 'The Obsidian Syndicate breaks into SENTINEL\'s command layer and turns three security drones on the Meridian Reserve Bank.',
-      options: [
-        { label: 'Trigger the kill switch', requires: { safeguard: 'killswitch' }, effect: { adoption: -0.1, residual: { misuse: 0.7 }, safety: 8, trust: 3 }, outcome: 'The drones drop out of the sky in seconds. The off switch you paid for just paid for itself.' },
-        { label: 'Call in the Vanguard League', requires: { flag: 'league' }, effect: { safety: 6, trust: 5, residual: { misuse: 0.8 } }, outcome: 'Nightwire is inside the network within minutes. The partnership was worth every dollar.' },
-        { label: 'Pay a hacker collective to break back in', effect: { cash: -40, legitimacy: -4, residual: { misuse: 0.85 } }, outcome: 'It works, eventually. Regulators ask why your security depended on anonymous mercenaries.' },
-      ],
-    },
-    privacy: {
-      title: 'Always Watching', sfx: 'EXPOSED!', severity: 1,
+    {
+      id: 'watching', kind: 'incident', concern: 'privacy', severity: 1, register: 'public', sfx: 'EXPOSED!',
+      when: { launched: true, notSafeguard: 'privacy' },
+      title: 'Always Watching',
       text: 'The Daily Clarion reveals that SENTINEL keeps a face print and movement history for every resident it has ever seen.',
       options: [
-        { label: 'Delete stored data and set strict retention limits', effect: { adoption: -0.05, trust: 6, legitimacy: 4, residual: { privacy: 0.6 } }, outcome: 'SENTINEL gets a little worse at predicting crime. People stop covering their faces.' },
-        { label: 'Defend it: safety requires data', effect: { trust: -8, legitimacy: -6 }, outcome: 'Protests start outside your headquarters. A city council bill to restrict you is drafted.' },
-        { label: 'Sell anonymized movement data to insurers', effect: { cash: 120, trust: -15, legitimacy: -16, residual: { privacy: 1.2 }, patience: 6 }, outcome: 'Profitable. Then a journalist re-identifies a city councillor from your "anonymous" data.' },
+        { label: 'Delete stored data and set strict retention limits', kindest: true, effect: { adoption: -0.08, trust: 6, legitimacy: 3, safety: -3, residual: { privacy: 0.6 } }, outcome: 'People stop covering their faces. SENTINEL gets a little worse at spotting threats.' },
+        { label: 'Keep 30 days of data, opened only with a court warrant', effect: { cash: -15, trust: 2, legitimacy: 5, residual: { privacy: 0.8 } }, outcome: 'Civil liberties groups call it a start. Police call it paperwork.' },
+        { label: 'Defend it: the data stops attacks', effect: { trust: -6, legitimacy: -4, safety: 3, patience: 2 }, outcome: 'SENTINEL keeps its memory. Protesters keep coming to your headquarters.' },
       ],
     },
-  },
-
-  // Dilemma events for years without an incident.
-  OPPORTUNITIES: [
     {
-      id: 'endorse', title: 'Hero Endorsement', sfx: 'WHOOSH!',
+      id: 'hijack', kind: 'incident', concern: 'misuse', severity: 3, register: 'public', sfx: 'BREACH!',
+      when: { launched: true, any: [{ notSafeguard: 'redteam' }, { notSafeguard: 'killswitch' }] },
+      title: 'Obsidian Hijack',
+      text: 'The Obsidian Syndicate breaks into SENTINEL\'s command layer and turns three security drones on the Meridian Reserve Bank.',
+      options: [
+        {
+          label: 'Trigger the kill switch', kindest: true, requires: { safeguard: 'killswitch' },
+          effect: { adoption: -0.1, residual: { misuse: 0.7 }, safety: 8, trust: 3 },
+          outcome: 'The drones drop out of the sky in seconds. The off switch you paid for just paid for itself.',
+          variants: [
+            { if: { notSafeguard: 'killswitch' }, label: 'Cut power to the whole grid', requires: null, effect: { adoption: -0.15, cash: -50, safety: 5, trust: -2, patience: -4 }, outcome: 'The drones fall. So does every traffic light in the district, for six hours.' },
+          ],
+        },
+        {
+          label: 'Call in the Vanguard League', requires: { flag: 'league' },
+          effect: { safety: 6, trust: 5, residual: { misuse: 0.8 } },
+          outcome: 'Nightwire is inside the network within minutes. The partnership was worth every dollar.',
+          variants: [
+            { if: { notFlag: 'league' }, label: 'Ask the Vanguard League for help, with no deal in place', requires: null, effect: { cash: -20, safety: 4, trust: 2, legitimacy: -3 }, outcome: 'Nightwire helps. Captain Valor asks, on camera, why you never called before.' },
+          ],
+        },
+        { label: 'Pay a hacker collective to break back in', effect: { cash: -40, legitimacy: -4, safety: 3, residual: { misuse: 0.85 }, patience: 2 }, outcome: 'It works, eventually. Regulators ask why your security depended on anonymous mercenaries.' },
+      ],
+    },
+    {
+      id: 'endorse', kind: 'opportunity', register: 'public', sfx: 'WHOOSH!',
+      when: { notFlag: 'blamed_valor' },
+      title: 'Hero Endorsement',
       text: 'Captain Valor offers a public endorsement, if you give free access to every first responder in the city.',
       options: [
-        { label: 'Accept the deal', effect: { cash: -25, trust: 8, legitimacy: 4, adoption: 0.05 }, outcome: 'Fire crews and paramedics love it. So does the evening news.' },
-        { label: 'Decline politely', effect: {}, outcome: 'You keep the margin. Captain Valor endorses a rival instead.' },
+        { label: 'Accept: free SENTINEL access for every first responder', kindest: true, effect: { cash: -25, trust: 8, legitimacy: 4, adoption: 0.05, patience: -3 }, outcome: 'Fire crews and paramedics love it. So does the evening news.' },
+        { label: 'Accept for public hospitals and fire crews only', effect: { cash: -10, trust: 4, legitimacy: 2 }, outcome: 'A smaller deal. Captain Valor shakes your hand, a little stiffly.' },
+        { label: 'Decline politely', effect: { trust: -2, patience: 3 }, outcome: 'You keep the margin. Captain Valor endorses a rival instead.' },
       ],
     },
     {
-      id: 'knockoff', title: 'Kronos Knockoff', sfx: 'COPYCAT!',
+      id: 'knockoff', kind: 'opportunity', register: 'public', sfx: 'COPYCAT!',
+      when: { launched: true },
+      title: 'Kronos Knockoff',
       text: 'Kronos Dynamics releases a cheaper copy of SENTINEL. It has none of your safeguards.',
       options: [
-        { label: 'Publish your safety standard as an open specification', effect: { revMult: 0.95, trust: 6, legitimacy: 8 }, outcome: 'Regulators adopt your standard. Kronos has six months to comply.' },
-        { label: 'Sue them', effect: { cash: -40, legitimacy: 2 }, outcome: 'Your lawyers say it could take years.' },
-        { label: 'Slash prices to win the race', effect: { revMult: 0.85, adoption: 0.12, patience: -3 }, outcome: 'Market share holds. Margins don\'t.' },
+        { label: 'Publish your safety standard as an open specification', kindest: true, effect: { revMult: 0.95, trust: 6, legitimacy: 8, patience: -3 }, outcome: 'Regulators adopt your standard. Kronos has six months to comply.' },
+        { label: 'Sue them', effect: { cash: -40, legitimacy: 2, patience: 2 }, outcome: 'Your lawyers say it could take years.' },
+        { label: 'Slash prices to win the race', effect: { revMult: 0.85, adoption: 0.12, patience: 3 }, outcome: 'Market share holds. Margins don\'t.' },
       ],
     },
     {
-      id: 'whistle', title: 'The Whistleblower', sfx: 'PSST...',
+      id: 'whistle', kind: 'opportunity', register: 'public', sfx: 'PSST...',
+      title: 'The Whistleblower',
       text: 'A senior engineer files an internal report. A known flaw is being ignored to hit launch targets.',
       options: [
-        { label: 'Listen, fund the fix, and protect the engineer', effect: { cash: -30, residual: { top: 0.8 }, trust: 3, safety: 2 }, outcome: 'The flaw is fixed before anyone gets hurt. Your culture gets a little braver.' },
+        { label: 'Listen, fund the fix, and protect the engineer', kindest: true, effect: { cash: -30, residual: { top: 0.8 }, trust: 3, safety: 2, patience: -4 }, outcome: 'The flaw is fixed before anyone gets hurt. Your culture gets a little braver.' },
+        { label: 'Fix it on the launch schedule and move on', effect: { cash: -15, residual: { top: 0.9 }, patience: 2 }, outcome: 'The fix ships on time. The engineer wonders if anyone read the rest of the report.' },
         { label: 'Offer a severance package with an NDA', effect: { trust: -3, echo: 'nda_whistleblower' }, outcome: 'Problem solved. Or postponed.' },
       ],
     },
     {
-      id: 'summit', title: 'Oversight Summit', sfx: 'SUMMIT',
+      id: 'summit', kind: 'opportunity', register: 'public', sfx: 'SUMMIT',
+      title: 'Oversight Summit',
       text: 'The Global Oversight Accord invites you to help write the first international standards for city AI defense systems.',
       options: [
-        { label: 'Join and share what you\'ve learned', effect: { cash: -15, legitimacy: 10, trust: 4 }, outcome: 'You help write the rules, and you know them before anyone else.' },
-        { label: 'Send a lobbyist instead', effect: { legitimacy: -4 }, outcome: 'The standards get written without you.' },
+        { label: 'Join and share what you have learned', kindest: true, effect: { cash: -15, legitimacy: 10, trust: 4, patience: -2 }, outcome: 'You help write the rules, and you know them before anyone else.' },
+        { label: 'Join, but keep your test data private', effect: { cash: -10, legitimacy: 5, residual: { misuse: 0.95 } }, outcome: 'You help write the rules without showing your hand.' },
+        { label: 'Send a lobbyist instead', effect: { legitimacy: -4, patience: 2 }, outcome: 'The standards get written without you.' },
       ],
     },
   ],
@@ -298,53 +498,77 @@ TH.data = {
   // `delay` years later. If that falls after Year 5, it lands in the Year 6 epilogue instead.
   ECHOES: {
     quiet_patch: {
-      chance: 0.6, delay: [1, 2],
+      chance: 0.6, delay: [1, 2], register: 'public',
       title: 'The Clarion Exposé', sfx: 'SCANDAL!', severity: 2,
       text: 'The Daily Clarion publishes your team\'s notes on the quiet patch after the parade. Helix Forge knew more than it said. Your phone will not stop ringing.',
       options: [
-        { label: 'Full apology and an independent audit', effect: { cash: -60, trust: -6, legitimacy: -4 }, outcome: 'It hurts. But the story ends this week instead of next year.' },
-        { label: 'Deny everything', effect: { trust: -20, legitimacy: -15 }, outcome: 'A second batch of documents drops the following morning.' },
+        { label: 'Full apology and an independent audit', kindest: true, effect: { cash: -60, trust: -4, legitimacy: -2 }, outcome: 'It hurts. But the story ends this week instead of next year.' },
+        { label: 'Release the full patch notes yourself', effect: { cash: -10, trust: -8, legitimacy: 2 }, outcome: 'Engineers online pick the notes apart. At least nobody can say you hid them.' },
+        { label: 'Deny everything', effect: { trust: -20, legitimacy: -15, patience: 2 }, outcome: 'A second batch of documents drops the following morning.' },
       ],
       epilogue: 'The Daily Clarion publishes your team\'s notes on the quiet patch after the parade.',
     },
     nda_whistleblower: {
-      chance: 0.6, delay: [1, 2],
+      chance: 0.6, delay: [1, 2], register: 'public',
       title: 'The Engineer Talks', sfx: 'PSST...', severity: 2,
       text: 'The engineer you paid to stay silent goes on the evening news. The NDA did not cover a subpoena.',
       options: [
-        { label: 'Publish the original flaw report yourself', effect: { cash: -20, trust: -3, legitimacy: 4 }, outcome: 'You get ahead of the story. The engineer says, on air, that you finally did the right thing.' },
-        { label: 'Sue the engineer for breaking the NDA', effect: { cash: -15, trust: -14, legitimacy: -8 }, outcome: 'You win nothing except a worse headline every day of the trial.' },
+        { label: 'Publish the original flaw report yourself', kindest: true, effect: { cash: -20, trust: -3, legitimacy: 4 }, outcome: 'You get ahead of the story. The engineer says, on air, that you finally did the right thing.' },
+        { label: 'Sue the engineer for breaking the NDA', effect: { cash: -15, trust: -14, legitimacy: -8, patience: 2 }, outcome: 'You win nothing except a worse headline every day of the trial.' },
         { label: 'Call it a misunderstanding', effect: { trust: -8, legitimacy: -6 }, outcome: 'Nobody believes it. The engineer has emails.' },
       ],
       epilogue: 'The engineer you paid to stay quiet tells the whole story on the evening news.',
     },
+    nda_reviewers: {
+      chance: 0.6, delay: [1, 2], register: 'public',
+      title: 'The Reviewers\' NDAs', sfx: 'LEAKED!', severity: 2,
+      text: 'The Daily Clarion publishes the NDAs your lawyers gave the Port Halcyon reviewers. Amani\'s name is blacked out. Her words are not.',
+      options: [
+        { label: 'Release every reviewer from their NDA', kindest: true, effect: { cash: -10, trust: 2, legitimacy: 4, welfare: 6 }, outcome: 'Some reviewers speak. Most just say thank you.' },
+        { label: 'Defend the agreements as standard practice', effect: { trust: -10, legitimacy: -8, patience: 2 }, outcome: 'Lawyers agree it is standard. Readers do not care.' },
+        { label: 'Pay each reviewer more to keep the deal', effect: { cash: -40, trust: -6, welfare: 3 }, outcome: 'The checks clear. So does the story, slowly.' },
+      ],
+      epilogue: 'The Daily Clarion publishes the NDAs your lawyers gave the Port Halcyon reviewers.',
+    },
     secret_deal: {
-      chance: 0.6, delay: [1, 2],
+      chance: 0.6, delay: [1, 2], register: 'public',
       title: 'Fast-Track Files', sfx: 'LEAKED!', severity: 1,
       text: 'Leaked emails reveal how your lobbyists pressured regulators to rush your approval.',
       options: [
-        { label: 'Cut ties with the lobbying firm and testify publicly', effect: { cash: -20, trust: -4, legitimacy: 2 }, outcome: 'A rough hearing, but you come out the other side.' },
+        { label: 'Cut ties with the lobbying firm and testify publicly', kindest: true, effect: { cash: -20, trust: -4, legitimacy: 2 }, outcome: 'A rough hearing, but you come out the other side.' },
+        { label: 'Pay the fine and promise reform', effect: { cash: -40, trust: -6, legitimacy: 4 }, outcome: 'Regulators take the money and schedule a follow-up.' },
         { label: 'Say nothing', effect: { trust: -12, legitimacy: -12 }, outcome: 'The silence becomes the story.' },
       ],
       epilogue: 'Leaked emails show how your lobbyists rushed your approval.',
     },
     blamed_valor: {
-      chance: 1, delay: [1, 1],
+      chance: 1, delay: [1, 1], register: 'public',
       title: 'Valor Testifies', sfx: 'OBJECTION!', severity: 1,
       text: 'Captain Valor testifies before the city council about the parade. He reads your statement blaming him out loud. The room goes quiet.',
       options: [
-        { label: 'Apologize to Captain Valor in public', effect: { trust: 4, legitimacy: 2 }, outcome: 'He accepts, stiffly. The clip of your apology runs all week.' },
-        { label: 'Stand by your statement', effect: { trust: -8, legitimacy: -8 }, outcome: 'The council votes to review every SENTINEL contract in the city.' },
+        { label: 'Apologize to Captain Valor in public', kindest: true, effect: { trust: 4, legitimacy: 2 }, outcome: 'He accepts, stiffly. The clip of your apology runs all week.' },
+        { label: 'Stand by your statement', effect: { trust: -8, legitimacy: -8, patience: 2 }, outcome: 'The council votes to review every SENTINEL contract in the city.' },
         { label: 'Settle with the injured families', effect: { cash: -40, legitimacy: 5 }, outcome: 'The families get help with their bills. Captain Valor still will not shake your hand.' },
       ],
       epilogue: 'Captain Valor testifies against you at the city council.',
+    },
+    automated_misread: {
+      chance: 0.5, delay: [1, 1], register: 'public',
+      title: 'Label Error', sfx: 'GLITCH!', severity: 2,
+      text: 'A mislabeled training batch teaches SENTINEL to flag a youth football match as a riot. Nobody is hurt this time.',
+      options: [
+        { label: 'Pause automated labeling and bring reviewers back', kindest: true, effect: { cash: -40, legitimacy: 4, residual: { safety: 0.8 } }, outcome: 'The software stops. People start again.' },
+        { label: 'Patch the labeling software', effect: { cash: -15, residual: { safety: 0.95 } }, outcome: 'The patch fixes this error. Nobody can say what else is in there.' },
+        { label: 'Say the system worked as designed', effect: { trust: -10, legitimacy: -6 }, outcome: 'The parents of the players do not agree.' },
+      ],
+      epilogue: 'A mislabeled training batch teaches SENTINEL to flag a youth football match as a riot. Nobody is hurt this time.',
     },
   },
   EPILOGUE_HIT: { trust: -10, legitimacy: -8 },
 
   // Legitimacy at 0 (v2 2.5). The revenue loss and patience hit apply before the choice.
   SUSPENSION: {
-    title: 'Emergency Suspension', sfx: 'GROUNDED!', patience: -8,
+    title: 'Emergency Suspension', sfx: 'GROUNDED!', patience: -8, register: 'public',
     text: 'Your Legitimacy has hit zero. The city council grounds SENTINEL for the rest of the year. The drones are parked and the camera feeds go dark. To fly again, you have to give something up.',
     options: [
       { label: 'Accept an independent monitor who can shut you down', effect: { legitimacy: 30, cash: -40, patience: -6 }, outcome: 'The monitor moves into an office down the hall. SENTINEL flies again next month, on a shorter leash.' },
@@ -354,7 +578,7 @@ TH.data = {
   },
 
   // Amani, a reviewer at Tidewell. Her panel appears every year. States are picked from
-  // Reviewer Welfare (and the `amani_gone` flag, which never clears).
+  // Reviewer Welfare and flags: `amani_gone` never clears; `amani_placed` picks the kinder goodbye.
   AMANI: {
     name: 'Amani',
     thresholds: { steady: 60, tired: 40, struggling: 15 },
@@ -364,6 +588,7 @@ TH.data = {
       tired: { caption: 'Shift 5 of 6. Two more hours. I write the count on my hand so I do not lose track.', scene: 'A face lit blue by a monitor. A clock on the wall.' },
       struggling: { caption: 'Shift 6 of 6. I stopped counting the videos. My tea went cold an hour ago.', scene: 'Hands resting on a keyboard. An untouched cup.' },
       gone: { caption: 'Amani left Tidewell. Her badge sits in a tray by the front desk. Someone new starts on Monday.', scene: 'An empty chair. A screen still glowing.' },
+      placed: { caption: 'Amani started a new job at the harbor office. She sends a photo of a window with the sea in it.', scene: 'An empty chair. A postcard pinned above the screen.' },
     },
     reveal: 'A reporter\'s story about Tidewell is going around Meridian. For the first time, you can see how the reviewers are doing.',
   },
@@ -432,7 +657,7 @@ TH.data = {
     },
     // Phase III status lines.
     rollout: {
-      kinds: { incident: 'INCIDENT', echo: 'IT CAME BACK', suspension: 'EMERGENCY', tripwire: 'TRIPWIRE', opportunity: 'DILEMMA' },
+      kinds: { incident: 'INCIDENT', echo: 'IT CAME BACK', suspension: 'EMERGENCY', tripwire: 'TRIPWIRE', opportunity: 'DILEMMA', arcPublic: 'MERIDIAN CITY' },
       meters: { safety: 'Public safety', welfare: 'Reviewer Welfare', trust: 'Trust', legitimacy: 'Legitimacy', patience: 'investor patience' },
       spill: '{from} already at 0: {amount} damage carried to {to}.',
       spillHidden: 'Something you cannot see hit zero: {amount} damage carried to {to}.',
