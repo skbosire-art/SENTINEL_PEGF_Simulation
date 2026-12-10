@@ -377,3 +377,11 @@ Implementation calls made in Phase 5 (open to change):
 - **The debrief order:** the Issue #5 epilogue (GPA, Year 6 scandals, where Amani is now), the scorecard, telemetry, PI map, your own words, tripwires, moments, strong paths, then the plain documentary section (your real-world case placeholder, the other parallels, discussion questions), then the certificate.
 - **The other real-world parallels** (UN talks, EU AI Act, San Francisco, Collingridge, dual use) moved into the documentary section under your case.
 
+Implementation calls made in Phase 6 (open to change):
+
+- **"How often each option position won"** means: at each story decision, play out every option 8 times from a copy of the game and see which screen position (A, B or C) held the best one. It is measured on the first 30 games per strategy, because playing out every option is slow. It sits near one third for every strategy.
+- **The Chrome check** runs the full smoke playthrough (`tools/smoke.mjs`) from the playtest. `--no-browser` skips it, and a skipped check makes the playtest exit with a failure code, so a release can't pass without it.
+- **The name check** looks for whole words: Sama, Meta, OpenAI, Majorel and Motaung (the lowercase CSS class `meta` is not a name).
+- **The real-world case** is reported as pending, not failed: it is your text, not code.
+- **An extra strategy**, kindest_any_design (random design, then always the kindest option), is shown in the table for comparison and marked with a star.
+

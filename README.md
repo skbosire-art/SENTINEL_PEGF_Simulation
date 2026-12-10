@@ -5,7 +5,7 @@ A comic-book-style browser simulation, set in the original "Vanguard Universe", 
 Engineering Graduate Fellows program. Inspired by
 [Data Center Genesis](https://sunburnedship.github.io/Responsible-Data-Center-Genesis/).
 
-> **v2 in progress.** v2 narrows the game to one technology, SENTINEL Grid, and adds the hidden story
+> **v2.** v2 narrows the game to one technology, SENTINEL Grid, and adds the hidden story
 > of the people who train it. The plan is in [`docs/v2-brief.md`](docs/v2-brief.md). v1 is preserved,
 > still playable, in [`archive/v1/`](archive/v1/).
 
@@ -59,6 +59,15 @@ panels (Port Halcyon) are grayscale with no sound effects. Quiet colors are CSS 
 `--quiet-` in `styles.css`. How the model works is described in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ### Checking after edits
+
+Before a release, run the playtest. It plays 500 games per scripted strategy, prints a summary
+table and runs every release check from the brief (including a full run in headless Chrome):
+
+```sh
+node tests/playtest.js        # add a game count, or --no-browser to skip the Chrome run
+```
+
+During development:
 
 ```sh
 node tools/fuzz.js 3000       # thousands of random games: invariants, GPA spread, incident rates
