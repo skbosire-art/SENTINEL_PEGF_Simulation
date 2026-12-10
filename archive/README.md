@@ -13,7 +13,7 @@ Because GitHub Pages serves the whole repo, v1 is also reachable at `/archive/v1
 
 ## `GUIDE-v1.md`
 
-The evaluator's guide written for v1 (16 October 2026). A v2 guide will be written after Phase 6.
+The evaluator's guide written for v1 (16 October 2026). The v2 guide replaced it at [`GUIDE.md`](../GUIDE.md) after Phase 6.
 
 ## Removed in Phase 1 (narrow the scope)
 

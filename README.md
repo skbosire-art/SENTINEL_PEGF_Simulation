@@ -6,8 +6,9 @@ Engineering Graduate Fellows program. Inspired by
 [Data Center Genesis](https://sunburnedship.github.io/Responsible-Data-Center-Genesis/).
 
 > **v2.** v2 narrows the game to one technology, SENTINEL Grid, and adds the hidden story
-> of the people who train it. The plan is in [`docs/v2-brief.md`](docs/v2-brief.md). v1 is preserved,
-> still playable, in [`archive/v1/`](archive/v1/).
+> of the people who train it. The plan is in [`docs/v2-brief.md`](docs/v2-brief.md). For a full
+> description written for evaluators, see [`GUIDE.md`](GUIDE.md). v1 is preserved, still playable,
+> in [`archive/v1/`](archive/v1/).
 
 Players are the CTO of Helix Forge Industries and take SENTINEL Grid, an autonomous AI defense
 network, through four phases in Meridian City:
