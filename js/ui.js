@@ -110,7 +110,9 @@
   function noteList(notes) {
     if (!notes || !notes.length) return '';
     const R = C.rollout;
-    return `<ul class="spill">${notes.map((n) => `<li>${fill(n.floor ? (n.hidden ? R.floorHidden : R.floor) : n.hidden ? R.spillHidden : R.spill, { from: METER_NAMES[n.from], to: METER_NAMES[n.to], amount: n.amount })}</li>`).join('')}</ul>`;
+    // While Reviewer Welfare is hidden, never print its name, whatever the note says.
+    const hide = (n) => n.hidden || (!welfareVisible() && (n.from === 'welfare' || n.to === 'welfare'));
+    return `<ul class="spill">${notes.map((n) => `<li>${fill(n.floor ? (hide(n) ? R.floorHidden : R.floor) : hide(n) ? R.spillHidden : R.spill, { from: METER_NAMES[n.from], to: METER_NAMES[n.to], amount: n.amount })}</li>`).join('')}</ul>`;
   }
 
   // ---------- stakeholders ----------
@@ -303,11 +305,14 @@
       <section class="panel"><h3>Stakeholder reactions</h3><div class="bubbles">${bubbles}</div></section>
       ${contractPanel(d)}
       <section class="panel"><h3>Your tripwires</h3>
-        <ul class="tight">${dz.tripwires.map((tw) => `<li>${E.tripwireRule(tw)}.</li>`).join('')}</ul>
+        <ul class="tight">${dz.tripwires.map((tw) => {
+          const now = E.trippedAtStart({ ...dz, tripwires: [tw] }, state.pivots)[0];
+          return `<li>${E.tripwireRule(tw)}.${now ? ` <span class="warn">${fill(D.TRIPWIRES.atStartPhase2, { metric: D.TRIPWIRES.metrics[tw.metric].name, value: now.value })}</span>` : ''}</li>`;
+        }).join('')}</ul>
         <p class="small muted">If a rule fires, you will decide whether to keep your promise.</p></section>
       <section class="panel sky">
         <h3>Regulatory review · ${d.city.name}</h3>
-        <p>Oversight here is <b>${oversightLabel(d.city.reg).toLowerCase()}</b>. Reviewers focus hardest on your worst open risk: <b>${top}</b> (${E.riskLabel(d.residual[d.worst]).toLowerCase()}).</p>
+        <p>Oversight here is <b>${oversightLabel(d.city.reg).toLowerCase()}</b>. Regulators focus hardest on your worst open risk: <b>${top}</b> (${E.riskLabel(d.residual[d.worst]).toLowerCase()}).</p>
         <div class="stats">
           <div class="stat"><div class="label">Review pressure</div><div class="value">${level}</div>${bar(d.pressure, 0.7, d.pressure < 0.2 ? 'good' : d.pressure < 0.35 ? 'mid' : 'bad')}</div>
           <div class="stat"><div class="label">Projected review delay</div><div class="value">${d.regDelay} mo</div></div>
@@ -471,7 +476,7 @@
     if (cur.fallout && cur.kind === 'suspension') {
       fallout = `<div class="fallout">SENTINEL GROUNDED → Revenue lost this year ${money(cur.fallout.lost)} · Investor patience ${signed(cur.fallout.patience)}</div>`;
     } else if (cur.fallout) {
-      const parts = [['Trust', -cur.fallout.trust], ['Legitimacy', -cur.fallout.legitimacy], ['Public safety', -cur.fallout.safety]]
+      const parts = [['Trust', -cur.fallout.trust], ['Legitimacy', -cur.fallout.legitimacy], ['Public safety', -cur.fallout.safety], ...(welfareVisible() ? [['Reviewer Welfare', -(cur.fallout.welfare || 0)]] : [])]
         .filter(([, v]) => v).map(([k, v]) => `${k} ${signed(v)}`);
       if (cur.fallout.cash) parts.push(`Cash −${money(cur.fallout.cash)}`);
       fallout = `<div class="fallout">IMMEDIATE FALLOUT → ${parts.join(' · ')}</div>`;
@@ -528,7 +533,9 @@
         <div class="years">${years}</div>
         <p class="mono small">${status} Revenue this year: <b>${money(yi.revenue)}</b> · Operating costs: <b>${money(yi.opex)}</b></p>
         ${yi.stalled ? `<p class="warn small">${R.stalled}</p>` : ''}
-        ${yi.unprotected ? `<p class="small mono">${fill(R.unprotected, { amount: signed(-yi.unprotected) })}</p>` : ''}
+        ${yi.unprotected ? `<p class="small mono">${12 * run.year - run.delay > 0
+          ? fill(R.unprotectedUntil, { amount: signed(-yi.unprotected) })
+          : fill(R.unprotected, { amount: signed(-yi.unprotected) })}</p>` : ''}
         ${noteList(yi.notes)}
       </section>
       ${eventPanel}
@@ -829,8 +836,11 @@
     const miss = E.missing(dz);
     const capex = E.capexOf(dz, E.emptyPivots(), { includeContract: false });
     const warnings = [];
-    if (capex > D.BUDGET) warnings.push(`You're <b>${money(capex - D.BUDGET)}</b> over the board's budget. They'll cover it by diluting your stake. That is a Financial penalty.`);
+    if (capex > D.BUDGET) warnings.push(`You're <b>${money(capex - D.BUDGET)}</b> over the board's budget. They'll cover it by diluting your stake. That costs investor patience.`);
     if (!dz.safeguards.length) warnings.push('No safeguards selected. Bold. Retrofitting later costs 1.5×.');
+    for (const { tw, value } of E.trippedAtStart(dz)) {
+      warnings.push(fill(D.TRIPWIRES.atStart, { rule: E.tripwireRule(tw), metric: D.TRIPWIRES.metrics[tw.metric].name, value }));
+    }
     const row = (ok, label, value) => `<li><span class="${ok ? 'ok' : 'no'}">${ok ? '✓' : '✕'}</span>${label}: ${ok ? `<b>${value}</b>` : '<span class="warn">required</span>'}</li>`;
     const ct = dz.contract;
     openModal(`

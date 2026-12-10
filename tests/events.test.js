@@ -320,6 +320,75 @@ check('The Whistleblower never comes in the same year as Amani\'s call', () => {
   }
 });
 
+// ---------- playtest bugs (Group 3) ----------
+
+check('"Reviewers" only ever means the Port Halcyon workers, never the regulators', () => {
+  const S = D.COPY.stakeholders;
+  const texts = [...Object.values(D.LISTEN.groups.regulators), ...Object.values(S.regulators), ...Object.values(S.regulatorsReview)].filter((t) => typeof t === 'string');
+  for (const t of texts) assert.ok(!/reviewer/i.test(t), t);
+});
+
+check('Lock-in can tell which tripwires would fire straight away', () => {
+  const s = makeState();
+  const trust = Math.round(E.derive(s.design, E.emptyPivots()).trustStart);
+  const design = { ...s.design, tripwires: [{ metric: 'trust', dir: 'below', value: trust + 5, action: 'report' }, { metric: 'trust', dir: 'below', value: Math.max(10, trust - 15), action: 'report' }] };
+  const hits = E.trippedAtStart(design);
+  assert.strictEqual(hits.length, 1);
+  assert.strictEqual(hits[0].value, trust);
+  assert.ok(D.TRIPWIRES.atStart.includes('{rule}'));
+});
+
+check('Grounding SENTINEL lowers investor patience, and says so', () => {
+  assert.ok(D.SUSPENSION.patience < 0);
+  const s = makeState({ seed: 3, rollout: 'moonshot', safeguards: [] });
+  E.beginYear(s);
+  E.resolveEvent(s, 0);
+  s.run.legitimacy = 0;
+  s.run.yearShown = 0;
+  const before = s.run.patience;
+  E.advance(s);
+  let cur = s.run.current;
+  for (let g = 0; g < 4 && cur.kind !== 'suspension'; g++) { E.resolveEvent(s, available(s, E.eventFor(s, cur))[0]); s.run.legitimacy = 0; E.advance(s); cur = s.run.current; }
+  assert.strictEqual(cur.kind, 'suspension');
+  assert.ok(cur.fallout.patience < 0, `shown as ${cur.fallout.patience}`);
+  assert.ok(s.run.patience <= before + D.SUSPENSION.patience + 1e-9 || s.run.patience < before);
+});
+
+check('Year 1 never has more than 3 events, even for a reckless start', () => {
+  const { STRATEGIES, playGame, seeded } = require('../tools/strategies');
+  const rr = seeded(77);
+  for (const name of Object.keys(STRATEGIES)) for (let g = 0; g < 80; g++) {
+    let n = 0;
+    const strat = STRATEGIES[name];
+    playGame({ ...strat, choose: (st, cur, ev, r) => { if (st.run.year === 1) n++; return strat.choose(st, cur, ev, r); } }, (rr() * 2 ** 31) | 0, rr);
+    assert.ok(n <= D.EVENT_CAP[1], `${name}: ${n} events in Year 1`);
+  }
+});
+
+check('Every run that launches meets an incident by Year 4, and a careful rule can be tripped', () => {
+  const { STRATEGIES, playGame, seeded } = require('../tools/strategies');
+  const rr = seeded(78);
+  const strat = STRATEGIES.thoughtful;
+  let aimed = 0, fired = 0;
+  for (let g = 0; g < 60; g++) {
+    let hit = false;
+    const { state } = playGame({ ...strat, choose: (st, cur, ev, r) => {
+      if (cur.aim) {
+        aimed++;
+        assert.ok(st.run[cur.aim.metric] >= st.run.tripwires[cur.aim.i].value, 'the scare alone does not trip the rule');
+        return ev.options.findIndex((o) => o.aimRestore && o.aimRestore[cur.aim.metric] === 0);
+      }
+      if (cur.kind === 'incident') hit = true;
+      return strat.choose(st, cur, ev, r);
+    } }, (rr() * 2 ** 31) | 0, rr);
+    const inc = state.run.ledger.some((r) => r.kind === 'incident' && r.year <= 4);
+    if (12 * 3 - state.run.delay > 0) assert.ok(inc || hit, 'an incident by Year 4');
+    if (state.run.tripwires.some((t) => t.fired != null)) fired++;
+  }
+  assert.ok(aimed > 0, 'the backstop was aimed at a rule');
+  assert.strictEqual(fired, aimed, 'the worst response trips the rule every time');
+});
+
 // ---------- the "best option" test (v2 brief 3.4) ----------
 
 // For each story event in 150 games, estimate each option's final GPA by playing the rest of the game many

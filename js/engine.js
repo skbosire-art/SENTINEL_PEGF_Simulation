@@ -409,13 +409,21 @@
     const run = state.run;
     const residual = derive(runDesign(state), state.pivots, run.mods).residual;
     const exposure = launchedIn(run) ? 0.35 + 0.65 * run.adoption : 0.1;
-    const eligible = D.POOL.filter((e) => !run.used.includes(e.id) && matches(state, e.when));
+    const open = D.POOL.filter((e) => !run.used.includes(e.id) && matches(state, e.when));
+    const backstop = open.find((e) => e.backstop);
+    const eligible = open.filter((e) => !e.backstop);
     const incidents = eligible.filter((e) => e.kind === 'incident');
     const dilemmas = eligible.filter((e) => e.kind !== 'incident');
     const p = (e) => incidentChance(residual[e.concern], exposure);
     let pick = null;
     let bestP = -1;
-    for (const e of incidents) {
+    // No design is safe from everything (D.UNCERTAINTY): a clean record by Year 3 does not last.
+    const U = D.UNCERTAINTY;
+    if (U && launchedIn(run) && run.incidents === 0 && run.year >= U.fromYear && rand(run) < (U.chance[run.year] ?? 1)) {
+      pick = [...incidents].sort((a, b) => p(b) - p(a))[0] || backstop || null;
+      if (pick) bestP = 1;
+    }
+    for (const e of bestP === 1 ? [] : incidents) {
       const pe = p(e);
       if (rand(run) < pe && pe > bestP) [pick, bestP] = [e, pe];
     }
@@ -433,6 +441,7 @@
     tallyYear(run, run.year);
     const y = yearDynamics(run, state.design, state.pivots, notes);
     run.yearInfo = { year: run.year, revenue: y.revenue, opex: y.opex, active: y.active, stalled: y.stalled, unprotected: y.unprotected, revealed: false, notes };
+    run.yearShown = 0;
     const queue = [];
     const arc = D.ARC.find((a) => a.year === run.year);
     if (arc) queue.push({ kind: 'arc', key: arc.id });
@@ -444,11 +453,38 @@
       }
     }
     run.queue = queue;
+    while (roomLeft(run) < 0 && makeRoom(run)); // a full Year 1 sends secrets on to Year 2
     fillPool(state);
     nextEvent(state);
   }
 
   // Replace the pool placeholder with this year's public event once nothing before it is left.
+  // ---------- the yearly event cap ----------
+
+  const capFor = (run) => (D.EVENT_CAP || {})[run.year];
+  // Events still to come this year, plus those already shown.
+  const roomLeft = (run, extra = 0) => {
+    const cap = capFor(run);
+    return cap == null ? Infinity : cap - (run.yearShown || 0) - run.queue.length - extra;
+  };
+  // Free one place in the queue for something more important. Secrets wait a year; the public
+  // event is skipped. Story events are never removed. Returns false if nothing could go.
+  function makeRoom(run) {
+    const echoAt = run.queue.findIndex((q) => q.kind === 'echo');
+    if (echoAt >= 0) {
+      const [q] = run.queue.splice(echoAt, 1);
+      const e = run.echoes.find((x) => x.id === q.key && x.done);
+      if (e) { e.done = false; e.surfaceYear = run.year + 1; }
+      return true;
+    }
+    const poolAt = run.queue.findIndex((q) => ['pool', 'incident', 'opportunity'].includes(q.kind));
+    if (poolAt >= 0) {
+      run.queue.splice(poolAt, 1);
+      return true;
+    }
+    return false;
+  }
+
   function fillPool(state) {
     const run = state.run;
     if (!run.queue.length || run.queue[0].kind !== 'pool') return;
@@ -473,6 +509,7 @@
     const run = state.run;
     fillPool(state);
     const cur = { ...run.queue.shift() };
+    run.yearShown = (run.yearShown || 0) + 1;
     const base = sourceEvent(state, cur);
     if (base.variants || base.options.some((o) => o.variants)) {
       const ctx = { ruling: rulingFor(run) };
@@ -482,14 +519,22 @@
     const ev = eventFor(state, cur);
     const notes = [];
     let fallout = null;
+    if (cur.kind === 'incident' && ev.backstop) cur.aim = aimBackstop(state, ev);
     if (cur.kind === 'incident' || cur.kind === 'echo') {
-      fallout = applyIncidentHit(run, ev.severity, 1, notes, { safety: cur.kind === 'incident' });
+      const aimed = cur.aim && { metric: cur.aim.metric, was: run[cur.aim.metric] };
+      // A backstop scare hurts nobody, so it costs no Public Safety.
+      fallout = applyIncidentHit(run, ev.severity, 1, notes, { safety: cur.kind === 'incident' && !ev.backstop });
+      if (aimed) {
+        // The scare lands the measure just above the rule's line, instead of the usual hit.
+        run[aimed.metric] = cur.aim.land;
+        fallout[aimed.metric] = Math.round(aimed.was - cur.aim.land);
+      }
       run.crises += 1;
       if (cur.kind === 'incident') run.incidents += 1; // Public Safety incidents, used by tripwires
     } else if (cur.kind === 'opportunity' && run.yearInfo.active > 0) {
       applyCleanYear(run, 1, notes); // a year without incidents only counts once SENTINEL is running
     } else if (cur.kind === 'suspension') {
-      fallout = { lost: cur.lost, patience: -D.SUSPENSION.patience };
+      fallout = { lost: cur.lost, patience: D.SUSPENSION.patience }; // a change, not a loss: grounding lowers patience
     }
     if (ev.pre) {
       const before = { trust: run.trust, legitimacy: run.legitimacy, safety: run.safety, cash: run.cash };
@@ -519,6 +564,35 @@
   function tripped(run, tw) {
     const v = metricValue(run, tw.metric);
     return tw.dir === 'below' ? v < tw.value : v > tw.value;
+  }
+
+  // Tripwires that would fire as soon as Year 1 starts, from the design's starting values.
+  function trippedAtStart(design, pivots) {
+    const d = derive(design, pivots || emptyPivots());
+    const start = { incidents: 0, trust: Math.round(d.trustStart), welfare: Math.round(d.welfareStart) };
+    return (design.tripwires || [])
+      .map((tw) => ({ tw, value: start[tw.metric] }))
+      .filter(({ tw, value }) => (tw.dir === 'below' ? value < tw.value : value > tw.value));
+  }
+
+  // Aim the backstop at the armed "drops below" rule (Trust or Reviewer Welfare) that is closest to
+  // firing. The measure lands just above the line; the response that wins nothing back trips it.
+  function aimBackstop(state, ev) {
+    const run = state.run;
+    const U = D.UNCERTAINTY;
+    const shield = run.welfareShield || 0;
+    const options = [];
+    run.tripwires.forEach((tw, i) => {
+      if (tw.fired != null || tw.dir !== 'below' || !['trust', 'welfare'].includes(tw.metric)) return;
+      const worst = ev.options.find((o) => o.aimRestore && o.aimRestore[tw.metric] === 0);
+      const d = worst ? -(worst.effect[tw.metric] || 0) * (tw.metric === 'welfare' ? 1 - shield : 1) : 0;
+      if (d < 1) return;
+      const land = tw.value + Math.floor(d / 2);
+      const now = run[tw.metric];
+      const drop = Math.max(0, now - land);
+      if (drop <= U.maxDrop) options.push({ i, metric: tw.metric, land: Math.min(now, land), drop });
+    });
+    return options.sort((a, b) => a.drop - b.drop)[0] || null;
   }
 
   function tripwireEvent(state, cur) {
@@ -552,9 +626,10 @@
   function eventFor(state, cur) {
     if (!cur) return null;
     const base = sourceEvent(state, cur);
-    if (cur.variant == null && !cur.optionVariants) return base;
+    const aimed = (ev) => (cur.aim && ev.aimText && ev.aimText[cur.aim.metric] ? { ...ev, text: `${ev.text} ${ev.aimText[cur.aim.metric]}` } : ev);
+    if (cur.variant == null && !cur.optionVariants) return aimed(base);
     const ev = withVariant(base, cur.variant);
-    return { ...ev, options: base.options.map((o, i) => withVariant(o, cur.optionVariants && cur.optionVariants[i])) };
+    return aimed({ ...ev, options: base.options.map((o, i) => withVariant(o, cur.optionVariants && cur.optionVariants[i])) });
   }
 
   function optionAvailable(state, opt) {
@@ -625,7 +700,10 @@
       return;
     }
     const front = [];
-    if (run.legitimacy <= 0 && !run.suspensions.includes(run.year)) {
+    // Floors and tripwires come first; if the year is full, they push out a secret or the public
+    // event, and if there is nothing left to push out, they wait for a later decision.
+    const fits = () => roomLeft(run, front.length) > 0 || (makeRoom(run) && roomLeft(run, front.length) > 0);
+    if (run.legitimacy <= 0 && !run.suspensions.includes(run.year) && fits()) {
       run.suspensions.push(run.year);
       const lost = run.yearInfo ? run.yearInfo.revenue : 0;
       run.cash -= lost;
@@ -635,7 +713,7 @@
       front.push({ kind: 'suspension', key: 'SUSPENSION', lost });
     }
     run.tripwires.forEach((tw, i) => {
-      if (tw.fired == null && tripped(run, tw)) {
+      if (tw.fired == null && tripped(run, tw) && fits()) {
         tw.fired = run.year;
         front.push({ kind: 'tripwire', key: `tripwire-${i}`, tw: i, value: metricValue(run, tw.metric) });
       }
@@ -652,6 +730,7 @@
     if (!optionAvailable(state, opt).ok) return;
     const notes = [];
     applyEffect(state, opt.effect, notes);
+    if (cur.aim && opt.aimRestore) run[cur.aim.metric] = clamp(run[cur.aim.metric] + cur.aim.drop * (opt.aimRestore[cur.aim.metric] || 0));
     if (cur.kind === 'tripwire') run.tripwires[cur.tw].outcome = opt.tripwire;
     cur.resolved = true;
     cur.choice = idx;
@@ -774,7 +853,7 @@
 
   TH.engine = {
     clamp, emptyDesign, emptyPivots, missing, isComplete, safeguardIds, contractTerms, capexOf, derive,
-    pressureLabel, riskLabel, tripwireRule,
+    pressureLabel, riskLabel, tripwireRule, trippedAtStart,
     startRun, beginYear, eventFor, optionAvailable, resolveEvent, nextStep, advance, finishRun,
     applyEffect, hasFlag, matches, rulingFor, amaniState,
     grade, letter, piMoments,

@@ -38,6 +38,19 @@ TH.data = {
     floorUntilCall: 20, // until Amani's Year 2 call, welfare cannot drop below this (or its start, if lower); extra damage carries to Legitimacy
   },
 
+  // Most events a year can hold, counting everything: story, public, secrets, tripwires, floors.
+  // Year 1 is kept short so a reckless start is not a pile-up. When the cap is reached, a secret
+  // waits a year, the public event is skipped, and a tripwire or a suspension waits for a later decision.
+  EVENT_CAP: { 1: 3 },
+
+  // No design is safe from everything. If SENTINEL is running and no Public Safety incident has
+  // happened by Year 3, the public event becomes one: a 50% chance in Year 3, certain from Year 4.
+  // It is the worst open risk if one can fire, otherwise the False Alarm backstop.
+  // The backstop is aimed at one of the player's armed "drops below" rules on Trust or Reviewer
+  // Welfare: its fallout lands that measure just above the line (at most maxDrop points), so one
+  // response trips the rule and the others hold it and win back part of the drop (aimRestore).
+  UNCERTAINTY: { fromYear: 3, chance: { 3: 0.5 }, maxDrop: 50 },
+
   // Investor patience is a business number, not a grade. Below 0 the board cuts funding.
   PATIENCE: { start: 70, overBudgetPer: 10, preLaunch: -8, netPer: 15, maxGain: 12, maxLoss: -15 },
 
@@ -92,7 +105,7 @@ TH.data = {
       regulators: {
         name: 'City regulators', stakeholder: 'regulators',
         meeting: 'A pre-review meeting at City Hall.',
-        heard: 'Reviewers will look hardest at your single worst risk. Leave it open and approval slows down.',
+        heard: 'Regulators will look hardest at your single worst risk. Leave it open and approval slows down.',
         reveal: { review: true },
         vague: 'City Hall has questions. You will hear them at the review.',
       },
@@ -173,6 +186,8 @@ TH.data = {
       },
     },
     break: { label: 'Break the promise and carry on', effect: { trust: -8 }, outcome: 'Nothing changes this week. But people remember what you said you would do.' },
+    atStart: 'Your rule "{rule}" would fire straight away: {metric} starts at about {value}. Pick a different value, or keep it if that is what you mean.',
+    atStartPhase2: 'This rule will fire straight away: {metric} starts at about {value}.',
     event: { title: 'Your Own Rule', sfx: 'TRIPWIRE!', text: 'In Phase I you wrote: "{rule}." {metric} is now {value}. Your rule has fired.' },
   },
 
@@ -461,6 +476,23 @@ TH.data = {
         { label: 'Ground SENTINEL city-wide for an independent investigation', pi: { did: 'you grounded SENTINEL for an independent investigation', shows: ['truth', 'courage'] }, kindest: true, effect: { adoption: -0.2, cash: -60, trust: 4, legitimacy: 8, residual: { safety: 0.75 }, safety: 4, patience: -8 }, outcome: 'Meridian goes without SENTINEL for a month. The fix is real, and regulators notice.' },
         { label: 'Push a quiet patch and keep it running', pi: { did: 'you pushed a quiet patch', skips: ['honesty'] }, effect: { cash: -10, safety: 1, patience: 2, echo: 'quiet_patch' }, outcome: 'The system stays online and the city stays covered. Someone on your team is keeping notes.' },
         { label: 'Say Captain Valor\'s interference caused the injuries', pi: { did: 'you blamed Captain Valor', skips: ['honesty', 'fairness'] }, effect: { trust: 2, patience: 4, echo: 'blamed_valor' }, outcome: 'The story shifts for a day. Captain Valor does not forget.' },
+      ],
+    },
+    {
+      id: 'falsealarm', kind: 'incident', concern: 'safety', severity: 1, register: 'public', sfx: 'FALSE ALARM!',
+      backstop: true, // only comes through D.UNCERTAINTY, never from the normal roll
+      when: { launched: true },
+      title: 'False Alarm',
+      text: 'During a school fire drill, SENTINEL reads the crowd pouring out of the building as a threat. Drones close the street for twenty minutes. Nobody is hurt. By lunch, a video of children walking past hovering drones is everywhere.',
+      // Added when the event is aimed at a rule on that measure.
+      aimText: {
+        trust: 'Parents start a petition to switch SENTINEL off near every school in Meridian.',
+        welfare: 'Port Halcyon is told to re-label a month of crowd footage by Friday.',
+      },
+      options: [
+        { label: 'Pause the crowd module and publish what went wrong', pi: { did: 'you paused the crowd module and explained the false alarm', shows: ['honesty', 'humility'] }, kindest: true, aimRestore: { trust: 0.9, welfare: 0.9 }, effect: { cash: -20, trust: 4, legitimacy: 4, residual: { safety: 0.85 }, patience: -3 }, outcome: 'Engineers find the gap in a week. Parents get a plain account of what happened and what changed.' },
+        { label: 'Retrain SENTINEL on footage of drills and crowds', pi: { did: 'you retrained SENTINEL on more crowd footage', shows: ['truth'] }, aimRestore: { trust: 0.5, welfare: 0 }, effect: { cash: -15, welfare: -4, residual: { safety: 0.8 }, patience: -1 }, outcome: 'Port Halcyon gets a new queue: thousands of hours of crowds. SENTINEL learns. The night shifts get longer.' },
+        { label: 'Say the system worked as intended', pi: { did: 'you said the false alarm was the system working', skips: ['honesty'] }, aimRestore: { trust: 0, welfare: 0.5 }, effect: { trust: -6, legitimacy: -3, patience: 2 }, outcome: 'The school board asks, in writing, what "intended" means.' },
       ],
     },
     {
@@ -863,7 +895,7 @@ TH.data = {
     // Stakeholder lines. {top} is the worst open risk, {money} last year's profit, {months} months to revenue.
     stakeholders: {
       public: { good: 'Readers are excited, and watching how you handle {top}.', mid: 'The public is split. Biggest worry on the letters page: {top}.', bad: 'Front page: "WHO ASKED FOR THIS?" Readers fear {top} most.' },
-      regulatorsReview: { good: 'Review looks routine. Paperwork, not politics.', mid: 'Reviewers have questions about {top}. Expect some delay.', bad: 'Formal objection filed over {top}. Delays and fines are coming unless you act.' },
+      regulatorsReview: { good: 'Review looks routine. Paperwork, not politics.', mid: 'City Hall has questions about {top}. Expect some delay.', bad: 'Formal objection filed over {top}. Delays and fines are coming unless you act.' },
       regulators: { good: 'Confident in your oversight. Renewals are routine.', mid: 'Monitoring you closely. One more incident and the hearings start.', bad: 'Drafting emergency restrictions on SENTINEL.' },
       heroes: { league: 'Partnered. Nightwire is on call if anything goes wrong.', good: 'Impressed by your security work. "Hard to hack is hard to misuse."', mid: 'Worried SENTINEL becomes the next villain\'s weapon.', bad: 'Captain Valor: "If this gets hijacked, people die. Fix it, or we oppose you."', blamed: 'Captain Valor will not take your calls.' },
       investorsPlan: { good: 'Bullish. "Ship it."', mid: '{months} months to first revenue? The board is getting restless.', bad: 'You\'re over budget. Covering it means diluting the board\'s stake.' },
@@ -882,6 +914,7 @@ TH.data = {
       floorHidden: 'Something you cannot see is near its limit: {amount} damage carried to {to}.',
       stalled: 'Trust is below 15. Nobody new wants SENTINEL, so growth has stopped.',
       unprotected: 'SENTINEL is not running yet, so Meridian is still unprotected. Public Safety {amount}.',
+      unprotectedUntil: 'SENTINEL is running now. The months before launch left Meridian unprotected. Public Safety {amount}.',
       defunded: 'Investor patience ran out. The board has cut your funding.',
       accuracy: 'Threat detection accuracy',
       accuracyNote: 'Rises as SENTINEL learns from labeled footage.',
