@@ -75,8 +75,8 @@ const screens = [
 const problems = [];
 const sfxSeen = new Map();
 // Sound words are aria-hidden, so the general check skips them. Large text needs 3:1 against what
-// is behind it: the starburst on loud cards, the card on quiet ones. A word passes on its fill, or on
-// its ink outline when the outline is at least 1.25px (the outline is the edge of every letter).
+// is behind it: the starburst on loud cards, the card on quiet ones. The fill itself must pass;
+// the ink outline is extra edging and is reported but not counted.
 const SFX_CONTRAST = `(() => {
   const rgb = (c) => (/rgba?\\(([^)]+)\\)/.exec(c) || [0, '255,255,255'])[1].split(/[\\s,\\/]+/).filter(Boolean).map(Number);
   const lin = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
@@ -87,7 +87,7 @@ const SFX_CONTRAST = `(() => {
     const cs = getComputedStyle(el), quiet = el.classList.contains('sfx-quiet');
     const back = quiet ? bgOf(el.parentElement) : rgb(getComputedStyle(el, '::after').backgroundColor);
     const fill = ratio(rgb(cs.color), back), outline = ratio(rgb(cs.webkitTextStrokeColor), back);
-    const ok = fill >= 3 || (parseFloat(cs.webkitTextStrokeWidth) >= 1.25 && outline >= 3);
+    const ok = fill >= 3;
     return { text: el.textContent.trim(), quiet, fill: Math.round(fill * 100) / 100, outline: Math.round(outline * 100) / 100, ok };
   });
 })()`;
@@ -150,7 +150,7 @@ console.log(`Keyboard: ${kb.length} options are focusable buttons${disabledWhy.l
 console.log(`${files} screenshots in ${OUT} · ${checked} text elements checked for contrast`);
 console.log(c.errors.length ? 'JS ERRORS:\n' + c.errors.join('\n') : 'No JS errors');
 console.log('Sound words (contrast against their backdrop, large text needs 3:1):');
-for (const [k, x] of [...sfxSeen].sort()) console.log(`  ${k.padEnd(34)} fill ${String(x.fill).padStart(5)}:1  outline ${String(x.outline).padStart(5)}:1  ${x.ok ? (x.fill >= 3 ? 'pass' : 'pass by outline') : 'FAIL'}`);
+for (const [k, x] of [...sfxSeen].sort()) console.log(`  ${k.padEnd(34)} fill ${String(x.fill).padStart(5)}:1  outline ${String(x.outline).padStart(5)}:1  ${x.ok ? 'pass' : 'FAIL'}`);
 console.log(problems.length ? `PROBLEMS (${problems.length}):\n` + problems.join('\n') : 'No problems: every card is text only, quiet cards have quiet sound words, both styles pass WCAG AA contrast');
 if (problems.length || c.errors.length) process.exitCode = 1;
 c.close();

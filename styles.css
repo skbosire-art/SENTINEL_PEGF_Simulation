@@ -274,9 +274,10 @@ input[type='range'] { flex: 1; min-width: 220px; accent-color: var(--red); heigh
   -webkit-text-stroke-width: 2px; text-shadow: none;
 }
 .sfx-quiet::before, .sfx-quiet::after, .sfx-quiet span::before { content: none; }
-.sfx.sfx-quiet.tone-slate { --fill: #6b7f9e; }
-.sfx.sfx-quiet.tone-gray { --fill: #bdbdb8; }
-.sfx.sfx-quiet.tone-pale { --fill: #f3e7a1; }
+/* Muted, but each fill passes 3:1 on the quiet card by itself (the outline is extra edging). */
+.sfx.sfx-quiet.tone-slate { --fill: #6b7f9e; } /* 3.67:1 */
+.sfx.sfx-quiet.tone-gray { --fill: #84847f; }  /* 3.38:1, soft gray */
+.sfx.sfx-quiet.tone-pale { --fill: #94782a; }  /* 3.80:1, muted ochre (pale yellow cannot pass on a light card) */
 .fallout { font-family: var(--mono); font-size: 0.8rem; background: var(--ink); color: #fff; padding: 0.5rem 0.75rem; border-radius: 3px; margin: 0.6rem 0 1rem; }
 .options { display: grid; gap: 0.7rem; }
 .option {
