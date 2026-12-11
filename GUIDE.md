@@ -324,15 +324,14 @@ Moments come only from what the player did, never from self-report:
 Written by the author and used as written. It is stored in `COPY.debrief.realWorld` in `js/data.js`, between `REAL-WORLD SECTION START` and `END` markers. The "last checked" date is one data field (`lastChecked`, now "December 2026"). It also fills "As of December 2026" in "Where it stands", so one edit updates both. The playtest prints the date as a reminder.
 
 - **Heading and intro:** "The real world". "SENTINEL is invented. The people who train systems like it are not."
-- **Case:** *Kenya's content moderators v. Meta and Sama*. Eight two-column rows ("In the game" / "In real life"), stacked into labelled pairs on phones:
+- **Case:** *Kenya's content moderators v. Meta and Sama*. Seven two-column rows ("In the game" / "In real life"), stacked into labelled pairs on phones:
 
 | In the game | In real life (summary; see the game for the full text) |
 |---|---|
-| The Exit | On April 16, 2026, Sama gave 1,108 Nairobi staff notice of redundancy after Meta ended a major data annotation contract; Sama said it tried to keep the work and could not |
+| The Exit | In early 2023 Sama stopped moderating for Meta; more than 180 moderators sued over the layoffs and say Meta told its new contractor not to hire them. On April 16, 2026, Sama gave 1,108 Nairobi staff notice of redundancy after Meta ended a major data annotation contract, and said it tried to keep the work and could not |
 | The contract terms | Daniel Motaung, a moderator hired by Sama to review Facebook posts in Nairobi, says he was paid about $2.20 an hour |
 | Listen First | He says nobody told him what the job involved before he arrived in 2019 |
 | Amani goes to the press | Fired in 2019 after leading colleagues in trying to form a union (Sama gives a different reason); sued Sama and Meta in 2022 |
-| The Exit | In early 2023 Sama stopped moderating for Meta; more than 180 moderators sued over the layoffs and say Meta told its new contractor not to hire them |
 | The Ruling | In 2023 Kenya's labour court called Meta the primary employer; in 2024 the Court of Appeal confirmed Meta can be sued in Kenya |
 | Reviewer Welfare | A December 2024 psychiatric assessment filed in court found severe PTSD in 81% of the 144 moderators assessed |
 | Every City Wants One | Kenya's parliament debated who is responsible for outsourced workers |
@@ -370,7 +369,7 @@ Shown under "Other real-world parallels". The other four from earlier versions w
 
 - **Every event and Amani card is text only:** a sound word at the top, a cream caption box with the place and time (for example "Port Haven, 2:47 a.m."), the title, the story, and character lines in caption boxes with the speaker's name. No images or drawings.
 - **Public style** (heroes, villains, press, Helix Forge, the stakeholder board): bold borders, halftone dots, comic display type, bright colors. The sound word (KRAKOOM!, BREACH!, GAVEL!) is big, tilted and outlined, on a halftone starburst.
-- **Quiet style** (Port Haven events and Amani): grayscale, thin lines, more white space, first-person caption boxes, and a small, level sound word in a muted slate, gray or ochre with no burst (TICK... TICK... TICK..., RING... RING..., THUD.; for Amani CLINK., tap... tap... tap..., ..., CLICK., SHHH...; in the Year 6 epilogue SKRRT, a marker on a whiteboard, only when she trains new reviewers, tap... tap... tap... while she is still at the review center, and ... once she has stepped away). Built from CSS custom properties (`--quiet-bg`, `--quiet-ink`, `--quiet-muted`, `--quiet-border`) and one component, `renderPanel`, that picks the style from the event's register.
+- **Quiet style** (Port Haven events and Amani): grayscale, thin lines, more white space, first-person caption boxes, and a small, level sound word in a muted slate, gray or ochre with no burst (TICK... TICK... TICK..., RING... RING..., THUD.; for Amani CLINK., tap... tap... tap..., ..., CLICK., SHHH...; in the Year 6 epilogue SKRRT, a marker on a whiteboard, only when she trains new reviewers, scritch... scritch... (a pencil doing sums) while she is still at the review center, and ... once she has stepped away). Built from CSS custom properties (`--quiet-bg`, `--quiet-ink`, `--quiet-muted`, `--quiet-border`) and one component, `renderPanel`, that picks the style from the event's register.
 - **Documentary style** (the real world): plain serif text on white, no comic styling, a two-column table that stacks on phones.
 - **Accessibility, checked automatically** by `tools/shots.mjs` on every event at 1280px and 390px:
   - All visible text meets WCAG AA contrast (8,900+ elements), and no page is wider than a phone screen.

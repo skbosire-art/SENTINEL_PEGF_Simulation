@@ -773,7 +773,7 @@ TH.data = {
     // she is training new reviewers; "..." once she has stepped away from the work.
     epilogueCards: {
       steady: { sfx: 'SKRRT', tone: 'slate' }, // she trains the new reviewers
-      tired: { sfx: 'tap... tap... tap...', tone: 'slate' }, // still at the review center, saving for a course
+      tired: { sfx: 'scritch... scritch...', tone: 'slate' }, // a pencil doing sums: still at the review center, saving for a course
       struggling: { sfx: '...', tone: 'gray' }, // on medical leave
       gone: { sfx: '...', tone: 'gray' }, // left the review work
       placed: { sfx: '...', tone: 'gray' }, // left for the harbor office
@@ -959,11 +959,10 @@ TH.data = {
         lastCheckedLabel: 'Last checked',
         columns: ['In the game', 'In real life'],
         pairs: [
-          { game: "The Exit", real: "On April 16, 2026, Sama gave 1,108 Nairobi staff notice of redundancy after Meta ended a major data annotation contract. Sama said it tried to keep the work and could not." },
+          { game: "The Exit", real: "In early 2023, Sama stopped moderating for Meta and let its Nairobi moderators go. More than 180 of them sued. They say the layoffs were unlawful and that Meta told its new contractor, Majorel, not to hire them. On April 16, 2026, Sama gave 1,108 Nairobi staff notice of redundancy after Meta ended a major data annotation contract. Sama said it tried to keep the work and could not." },
           { game: "The contract terms", real: "Daniel Motaung, a South African moderator hired by the outsourcing firm Sama to review Facebook posts in Nairobi, says he was paid about $2.20 an hour." },
           { game: "Listen First", real: "Motaung says nobody told him what the job involved before he arrived in 2019." },
           { game: "Amani goes to the press", real: "In 2019, Sama fired Motaung after he led more than 100 colleagues in trying to form a union. Sama says he was fired for bullying and pressuring colleagues. In 2022, he sued Sama and Meta in Nairobi." },
-          { game: "The Exit", real: "In early 2023, Sama stopped moderating for Meta and let its Nairobi moderators go. More than 180 of them sued. They say the layoffs were unlawful and that Meta told its new contractor, Majorel, not to hire them." },
           { game: "The Ruling", real: "In 2023, Kenya's labour court called Meta the moderators' primary employer. The work was Meta's, done on Meta's tools, measured against Meta's targets. Meta appealed. In 2024, Kenya's Court of Appeal confirmed that Meta can be sued in Kenya." },
           { game: "Reviewer Welfare", real: "In December 2024, a psychiatrist's assessment filed in court found that 81% of the 144 moderators assessed had severe PTSD." },
           { game: "Every City Wants One", real: "Kenya's parliament then debated a bill on who is responsible for outsourced workers: the local contractor, or the companies that control and profit from the work." },
