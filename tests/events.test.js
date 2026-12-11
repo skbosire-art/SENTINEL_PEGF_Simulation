@@ -277,11 +277,9 @@ check('Amani\'s panel text never repeats from year to year in any state', () => 
     assert.strictEqual(ys.length, D.YEARS, st);
     const caps = years.map((y) => ys[y - 1].caption);
     assert.strictEqual(new Set(caps).size, caps.length, `${st} repeats a caption`);
-    const scenes = years.map((y) => ys[y - 1].scene);
-    assert.strictEqual(new Set(scenes).size, scenes.length, `${st} repeats a scene`);
   }
   for (const a of D.AMANI.asides) assert.strictEqual(new Set(Object.values(a.years)).size, Object.keys(a.years).length);
-  for (const t of [...Object.values(D.AMANI.states).flatMap((x) => x.years.flatMap((y) => [y.caption, y.scene])), ...D.AMANI.asides.flatMap((a) => Object.values(a.years))]) {
+  for (const t of [...Object.values(D.AMANI.states).flatMap((x) => x.years.map((y) => y.caption)), ...D.AMANI.asides.flatMap((a) => Object.values(a.years))]) {
     assert.ok(!t.includes('!'), `no exclamation marks: ${t}`);
   }
 });

@@ -215,3 +215,16 @@ Debrief: `renderPanel({ ..., art: D.AMANI.states[st].art, image: D.AMANI.epilogu
 @media (max-width: 600px) { .amani.strip:not(.larger) .scene-frame { aspect-ratio: 5 / 1; } }
 .credits { margin: 1rem 0 0; }
 ```
+
+## Amani's scene lines (removed December 2026)
+
+Short stage directions that sat under Amani's lines, one per year, from `AMANI.states.<state>.years[].scene`
+in `js/data.js`. They described a picture, so they went when the cards became text only. Word for word:
+
+- **steady:** Year 1: "A lunch tray. A phone propped against a water bottle." / Year 2: "A car park under one streetlight. A phone, screen up." / Year 3: "A locker door, open. A newspaper clipping taped inside." / Year 4: "Two chairs pulled close at a break table. Two cups of tea." / Year 5: "A glass door. Morning light on the floor."
+- **tired:** Year 1: "A face lit blue by a monitor. A clock on the wall." / Year 2: "A car park. A phone held in both hands." / Year 3: "A break room with a new sign on the wall. The chairs are empty." / Year 4: "Curtains drawn against the daylight. An alarm clock set for ten at night." / Year 5: "A notebook with sums in the margin. A pen resting on it."
+- **struggling:** Year 1: "Hands resting on a keyboard. An untouched cup." / Year 2: "A car park at night. Hands on a steering wheel." / Year 3: "A dark kitchen. A phone face down on the table." / Year 4: "A birthday card on the counter, still in its envelope." / Year 5: "A folded paper in a coat pocket. A badge clipped beside it."
+- **gone:** Year 1: "An empty chair. A screen still glowing." / Year 2: "An empty chair. A screen still glowing." / Year 3: "A desk with a fresh name card. A plant someone keeps watering." / Year 4: "Flour on a counter. An apron on a hook." / Year 5: "An open drawer. A small paper note."
+- **placed:** Year 1: "An empty chair. A postcard pinned above the screen." / Year 2: "An empty chair. A postcard pinned above the screen." / Year 3: "An empty chair. A postcard pinned above the screen." / Year 4: "A dark bedroom. An alarm set for seven in the morning." / Year 5: "Dawn over the harbor. Two coffee cups on a windowsill."
+
+`ui.js` rendered each as `<p class="amani-scene">${s.scene}</p>` after her line, styled `.amani-scene { margin: 0.3rem 0 0; font-size: 0.8rem; color: var(--quiet-muted); font-style: italic; }`.

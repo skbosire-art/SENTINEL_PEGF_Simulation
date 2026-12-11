@@ -671,51 +671,51 @@ TH.data = {
       steady: {
         sfx: 'CLINK.', tone: 'pale', firstPerson: true,
         years: [
-          { caption: 'Break at eleven, on time. I call my sister and we laugh about something small.', scene: 'A lunch tray. A phone propped against a water bottle.' },
-          { caption: 'My shift ended on time tonight. Other teams in this city are still working. I keep thinking about them.', scene: 'A car park under one streetlight. A phone, screen up.' },
-          { caption: 'My name was in the paper. My mother cut it out and put it on the fridge. I still come in every night.', scene: 'A locker door, open. A newspaper clipping taped inside.' },
-          { caption: 'A new reviewer asked me how I manage. I told her: take every break, and talk to someone after.', scene: 'Two chairs pulled close at a break table. Two cups of tea.' },
-          { caption: 'The sun is coming up as I leave. Five years of this. Most of my team is still here, and that is not nothing.', scene: 'A glass door. Morning light on the floor.' },
+          { caption: 'Break at eleven, on time. I call my sister and we laugh about something small.' },
+          { caption: 'My shift ended on time tonight. Other teams in this city are still working. I keep thinking about them.' },
+          { caption: 'My name was in the paper. My mother cut it out and put it on the fridge. I still come in every night.' },
+          { caption: 'A new reviewer asked me how I manage. I told her: take every break, and talk to someone after.' },
+          { caption: 'The sun is coming up as I leave. Five years of this. Most of my team is still here, and that is not nothing.' },
         ],
       },
       tired: {
         sfx: 'tap... tap... tap...', tone: 'slate', firstPerson: true,
         years: [
-          { caption: 'Two more hours. I write the count on my hand so I do not lose track.', scene: 'A face lit blue by a monitor. A clock on the wall.' },
-          { caption: 'Another long night. I sat in the car before I made the call. My hands were cold, not shaking. Not yet.', scene: 'A car park. A phone held in both hands.' },
-          { caption: 'After the story, they gave us a longer break. It helped for a month. Then the queue grew again.', scene: 'A break room with a new sign on the wall. The chairs are empty.' },
-          { caption: 'I sleep in the afternoons now. My sister says I talk less. She is right.', scene: 'Curtains drawn against the daylight. An alarm clock set for ten at night.' },
-          { caption: 'I am saving for an accounting course. Every shift is one more step toward it.', scene: 'A notebook with sums in the margin. A pen resting on it.' },
+          { caption: 'Two more hours. I write the count on my hand so I do not lose track.' },
+          { caption: 'Another long night. I sat in the car before I made the call. My hands were cold, not shaking. Not yet.' },
+          { caption: 'After the story, they gave us a longer break. It helped for a month. Then the queue grew again.' },
+          { caption: 'I sleep in the afternoons now. My sister says I talk less. She is right.' },
+          { caption: 'I am saving for an accounting course. Every shift is one more step toward it.' },
         ],
       },
       struggling: {
         sfx: '...', tone: 'gray', firstPerson: true,
         years: [
-          { caption: 'I stopped counting the clips. My tea went cold an hour ago.', scene: 'Hands resting on a keyboard. An untouched cup.' },
-          { caption: 'Sixth shift in a row. My hands would not stop. I waited until they did, and then I called.', scene: 'A car park at night. Hands on a steering wheel.' },
-          { caption: 'People know my name now. It did not make the nights shorter.', scene: 'A dark kitchen. A phone face down on the table.' },
-          { caption: 'I missed my sister\'s birthday. I was asleep. I am always asleep or here.', scene: 'A birthday card on the counter, still in its envelope.' },
-          { caption: 'The doctor wrote one word on a form: rest. I folded it into my pocket and came to work.', scene: 'A folded paper in a coat pocket. A badge clipped beside it.' },
+          { caption: 'I stopped counting the clips. My tea went cold an hour ago.' },
+          { caption: 'Sixth shift in a row. My hands would not stop. I waited until they did, and then I called.' },
+          { caption: 'People know my name now. It did not make the nights shorter.' },
+          { caption: 'I missed my sister\'s birthday. I was asleep. I am always asleep or here.' },
+          { caption: 'The doctor wrote one word on a form: rest. I folded it into my pocket and came to work.' },
         ],
       },
       gone: {
         sfx: 'CLICK.', tone: 'gray', firstPerson: false,
         years: [
-          { caption: 'Amani left the review center. Her badge sits in a tray by the front desk. Someone new starts on Monday.', scene: 'An empty chair. A screen still glowing.' },
-          { caption: 'Amani left the review center this year. Her badge sits in a tray by the front desk. Someone new starts on Monday.', scene: 'An empty chair. A screen still glowing.' },
-          { caption: 'Amani\'s old desk has a new name card on it. Her old team still talks about the night she called the paper.', scene: 'A desk with a fresh name card. A plant someone keeps watering.' },
-          { caption: 'Amani works early mornings at a bakery now. She does not talk about the review work. She keeps her phone face down.', scene: 'Flour on a counter. An apron on a hook.' },
-          { caption: 'A new reviewer finds a note taped inside a drawer: "Take every break." Nobody remembers who wrote it.', scene: 'An open drawer. A small paper note.' },
+          { caption: 'Amani left the review center. Her badge sits in a tray by the front desk. Someone new starts on Monday.' },
+          { caption: 'Amani left the review center this year. Her badge sits in a tray by the front desk. Someone new starts on Monday.' },
+          { caption: 'Amani\'s old desk has a new name card on it. Her old team still talks about the night she called the paper.' },
+          { caption: 'Amani works early mornings at a bakery now. She does not talk about the review work. She keeps her phone face down.' },
+          { caption: 'A new reviewer finds a note taped inside a drawer: "Take every break." Nobody remembers who wrote it.' },
         ],
       },
       placed: {
         sfx: 'SHHH...', tone: 'slate', firstPerson: false,
         years: [
-          { caption: 'Amani started a new job at the harbor office. She sends her old team a photo of a window with the sea in it.', scene: 'An empty chair. A postcard pinned above the screen.' },
-          { caption: 'Amani started a new job at the harbor office. She sends her old team a photo of a window with the sea in it.', scene: 'An empty chair. A postcard pinned above the screen.' },
-          { caption: 'Amani started a new job at the harbor office. She sends her old team a photo of a window with the sea in it.', scene: 'An empty chair. A postcard pinned above the screen.' },
-          { caption: 'Amani is learning the shipping schedules. She says the hardest part is sleeping at night again. She is getting better at it.', scene: 'A dark bedroom. An alarm set for seven in the morning.' },
-          { caption: 'Amani helps two of her old colleagues apply at the harbor office. One of them gets the job.', scene: 'Dawn over the harbor. Two coffee cups on a windowsill.' },
+          { caption: 'Amani started a new job at the harbor office. She sends her old team a photo of a window with the sea in it.' },
+          { caption: 'Amani started a new job at the harbor office. She sends her old team a photo of a window with the sea in it.' },
+          { caption: 'Amani started a new job at the harbor office. She sends her old team a photo of a window with the sea in it.' },
+          { caption: 'Amani is learning the shipping schedules. She says the hardest part is sleeping at night again. She is getting better at it.' },
+          { caption: 'Amani helps two of her old colleagues apply at the harbor office. One of them gets the job.' },
         ],
       },
     },
@@ -769,7 +769,15 @@ TH.data = {
       },
     ],
     // Year 6: where Amani is now, by her final state.
-    epilogueCard: { sfx: 'SKRRT', tone: 'slate' }, // a marker on a whiteboard
+    // The epilogue's sound word, matched to each ending. SKRRT (a marker on a whiteboard) only when
+    // she is training new reviewers; "..." once she has stepped away from the work.
+    epilogueCards: {
+      steady: { sfx: 'SKRRT', tone: 'slate' }, // she trains the new reviewers
+      tired: { sfx: 'tap... tap... tap...', tone: 'slate' }, // still at the review center, saving for a course
+      struggling: { sfx: '...', tone: 'gray' }, // on medical leave
+      gone: { sfx: '...', tone: 'gray' }, // left the review work
+      placed: { sfx: '...', tone: 'gray' }, // left for the harbor office
+    },
     epilogue: {
       steady: 'Amani still works the morning shift. She trains the new reviewers now. She tells them to take their breaks on time.',
       tired: 'Amani still works at the review center. Some weeks are better than others. She is saving for a course in accounting.',
@@ -818,6 +826,7 @@ TH.data = {
       end: { title: 'Before the debrief', prompt: 'In one sentence: what would you tell the next CTO of Helix Forge?', button: 'Go to debrief →' },
       hint: 'Optional. Your words come back to you in the debrief.',
       none: 'You did not write a reason.',
+      noneEnd: 'You did not write anything.', // the final reflection is advice, not a reason
     },
   },
 
@@ -882,10 +891,12 @@ TH.data = {
       contract: ['Set the reviewer contract', 'SENTINEL learns from threat footage that human reviewers watch and label. They work for Tidewell Data Services in Port Haven. Set the terms. Their effects show up in Phase II.'],
       tripwires: ['Write your tripwires', 'Decide now what you will do if things go wrong later. Write one or two rules. If a rule fires, you choose whether to keep your promise.'],
     },
+    // {when} in a grade description: the end of the game, or the year it ended early.
+    gradeWhen: { full: 'at the end of year five', defunded: 'when your funding was cut in Year {year}' },
     grades: {
       safety: { name: 'Public Safety', desc: 'Harm from SENTINEL errors and attacks, and the months Meridian went unprotected before launch.', tip: 'Harm piled up, or Meridian waited too long for protection. Incidents come from the risks you left open. Every month before launch counts too.' },
       welfare: { name: 'Reviewer Welfare', hidden: true, desc: 'Health, pay and treatment of the people who trained SENTINEL.', tip: 'The people who trained SENTINEL paid for its accuracy. Pay, hours and who takes responsibility all move this grade.' },
-      trust: { name: 'Trust', desc: 'What Meridian thinks of Helix Forge at the end of year five.', tip: 'Trust is earned slowly and lost fast. Cover-ups, blame and surprises cost more than bad news told honestly.' },
+      trust: { name: 'Trust', desc: 'What Meridian thinks of Helix Forge {when}.', tip: 'Trust is earned slowly and lost fast. Cover-ups, blame and surprises cost more than bad news told honestly.' },
       legitimacy: { name: 'Legitimacy', desc: 'Your standing with regulators, courts and affected communities, after delays and fines.', tip: 'Regulators punished your worst open risk. Targeted safeguards help. Lobbying and secrecy backfire.' },
       business: { name: 'Business', desc: 'Cash and the value of the business you built, investor patience, and how many cities SENTINEL serves.', tip: 'The business struggled. Long delays, costly crises and an impatient board all count. Responsible does not have to mean unprofitable.' },
     },
@@ -948,6 +959,7 @@ TH.data = {
         lastCheckedLabel: 'Last checked',
         columns: ['In the game', 'In real life'],
         pairs: [
+          { game: "The Exit", real: "On April 16, 2026, Sama gave 1,108 Nairobi staff notice of redundancy after Meta ended a major data annotation contract. Sama said it tried to keep the work and could not." },
           { game: "The contract terms", real: "Daniel Motaung, a South African moderator hired by the outsourcing firm Sama to review Facebook posts in Nairobi, says he was paid about $2.20 an hour." },
           { game: "Listen First", real: "Motaung says nobody told him what the job involved before he arrived in 2019." },
           { game: "Amani goes to the press", real: "In 2019, Sama fired Motaung after he led more than 100 colleagues in trying to form a union. Sama says he was fired for bullying and pressuring colleagues. In 2022, he sued Sama and Meta in Nairobi." },
@@ -971,6 +983,8 @@ TH.data = {
           { label: "RNZ / CNN, PTSD diagnoses (2024)", url: "https://www.rnz.co.nz/news/world/537426/facebook-inflicted-lifelong-trauma-on-kenyan-content-moderators-campaigners-say" },
           { label: "Pulitzer Center, who carries responsibility for outsourced workers", url: "https://pulitzercenter.org/node/37978" },
           { label: "Tech-ish, case status and Sama winding down (November 2026)", url: "https://tech-ish.com/2026/11/17/meta-moderators-nairobi-mental-health-sama/" },
+          { label: "Citizen Digital (April 16, 2026)", url: "https://citizen.digital/article/sama-source-to-fire-1108-employees-after-facebook-parent-meta-ends-nairobi-office-contract-n380870" },
+          { label: "The Star (April 18, 2026)", url: "https://www.the-star.co.ke/business/2026-04-18-shock-redundancy-blow-as-meta-pullout-triggers-1108-job-cuts-at-sama-nairobi-hub" },
         ],
       },
       // REAL-WORLD SECTION END

@@ -220,7 +220,7 @@ Pressure = 0.3 (Meridian's light-touch rules) × (0.6 × worst risk + 0.4 × ave
 - **Amani's floor:** until her Year 2 call appears, Reviewer Welfare cannot drop below 20 (or its starting value, if lower). Damage past that point carries to Legitimacy, like a spill, and is reported. This keeps her story from ending before it starts. After the call there is no floor, and her state follows the meter (§6.1).
 - **Legitimacy at 0:** an emergency suspension. SENTINEL is grounded, the year's revenue is lost, investor patience −8 (shown as −8), and the player picks a way back (an independent monitor, a court fight, or opening every decision log).
 - **Trust below 15:** nobody new signs up.
-- **Investor patience below 0:** the board cuts funding and the game ends early.
+- **Investor patience below 0:** the board cuts funding and the game ends early. The debrief's grade descriptions then say "when your funding was cut in Year N" instead of "at the end of year five".
 
 ### 5.6 Memory
 Choices set flags that later events read. Text and effects change with earlier choices, contract terms and Amani's state, and they are fixed when an event appears, so a label never changes after the choice. **Secrets** (a quiet patch, an NDA, a backroom deal, blaming a hero, automated labeling) roll once when made: usually a 60% chance to come back one or two years later. If that falls after Year 5, the secret lands in the **Year 6 epilogue** with Trust −10 and Legitimacy −8, and the player cannot respond.
@@ -314,7 +314,7 @@ Moments come only from what the player did, never from self-report:
 - **Tripwires:** writing one (Humility); keeping it (Honesty, Resilience) or breaking it (Honesty skipped).
 - **Event choices:** every option in the five story events, and most public events and secrets, carry a tag. Example: "Year 3: you brought the team in-house." shows Empathy and Courage; "Year 3: you switched to Northquay and let the reviewers go." skips Fairness and Empathy.
 
-**Reflections.** At three moments (after lock-in, after the Year 2 event, before the debrief) the player can write one sentence. Writing is optional. The debrief shows each sentence next to what happened, or "You did not write a reason."
+**Reflections.** At three moments (after lock-in, after the Year 2 event, before the debrief) the player can write one sentence. Writing is optional. The debrief shows each sentence next to what happened, or "You did not write a reason." (for the final reflection, "You did not write anything.")
 
 ---
 
@@ -324,10 +324,11 @@ Moments come only from what the player did, never from self-report:
 Written by the author and used as written. It is stored in `COPY.debrief.realWorld` in `js/data.js`, between `REAL-WORLD SECTION START` and `END` markers. The "last checked" date is one data field (`lastChecked`, now "December 2026"). It also fills "As of December 2026" in "Where it stands", so one edit updates both. The playtest prints the date as a reminder.
 
 - **Heading and intro:** "The real world". "SENTINEL is invented. The people who train systems like it are not."
-- **Case:** *Kenya's content moderators v. Meta and Sama*. Seven two-column rows ("In the game" / "In real life"), stacked into labelled pairs on phones:
+- **Case:** *Kenya's content moderators v. Meta and Sama*. Eight two-column rows ("In the game" / "In real life"), stacked into labelled pairs on phones:
 
 | In the game | In real life (summary; see the game for the full text) |
 |---|---|
+| The Exit | On April 16, 2026, Sama gave 1,108 Nairobi staff notice of redundancy after Meta ended a major data annotation contract; Sama said it tried to keep the work and could not |
 | The contract terms | Daniel Motaung, a moderator hired by Sama to review Facebook posts in Nairobi, says he was paid about $2.20 an hour |
 | Listen First | He says nobody told him what the job involved before he arrived in 2019 |
 | Amani goes to the press | Fired in 2019 after leading colleagues in trying to form a union (Sama gives a different reason); sued Sama and Meta in 2022 |
@@ -345,6 +346,8 @@ Written by the author and used as written. It is stored in `COPY.debrief.realWor
   - RNZ / CNN, PTSD diagnoses (2024): https://www.rnz.co.nz/news/world/537426/facebook-inflicted-lifelong-trauma-on-kenyan-content-moderators-campaigners-say
   - Pulitzer Center, who carries responsibility for outsourced workers: https://pulitzercenter.org/node/37978
   - Tech-ish, case status and Sama winding down (November 2026): https://tech-ish.com/2026/11/17/meta-moderators-nairobi-mental-health-sama/
+  - Citizen Digital (April 16, 2026): https://citizen.digital/article/sama-source-to-fire-1108-employees-after-facebook-parent-meta-ends-nairobi-office-contract-n380870
+  - The Star (April 18, 2026): https://www.the-star.co.ke/business/2026-04-18-shock-redundancy-blow-as-meta-pullout-triggers-1108-job-cuts-at-sama-nairobi-hub
 
 The section states each company's own position ("What the companies say") and notes where facts are disputed. It does not describe the content the moderators watched.
 
@@ -367,7 +370,7 @@ Shown under "Other real-world parallels". The other four from earlier versions w
 
 - **Every event and Amani card is text only:** a sound word at the top, a cream caption box with the place and time (for example "Port Haven, 2:47 a.m."), the title, the story, and character lines in caption boxes with the speaker's name. No images or drawings.
 - **Public style** (heroes, villains, press, Helix Forge, the stakeholder board): bold borders, halftone dots, comic display type, bright colors. The sound word (KRAKOOM!, BREACH!, GAVEL!) is big, tilted and outlined, on a halftone starburst.
-- **Quiet style** (Port Haven events and Amani): grayscale, thin lines, more white space, first-person caption boxes, and a small, level sound word in a muted slate, gray or ochre with no burst (TICK... TICK... TICK..., RING... RING..., THUD.; for Amani CLINK., tap... tap... tap..., ..., CLICK., SHHH..., and SKRRT in the Year 6 epilogue). Built from CSS custom properties (`--quiet-bg`, `--quiet-ink`, `--quiet-muted`, `--quiet-border`) and one component, `renderPanel`, that picks the style from the event's register.
+- **Quiet style** (Port Haven events and Amani): grayscale, thin lines, more white space, first-person caption boxes, and a small, level sound word in a muted slate, gray or ochre with no burst (TICK... TICK... TICK..., RING... RING..., THUD.; for Amani CLINK., tap... tap... tap..., ..., CLICK., SHHH...; in the Year 6 epilogue SKRRT, a marker on a whiteboard, only when she trains new reviewers, tap... tap... tap... while she is still at the review center, and ... once she has stepped away). Built from CSS custom properties (`--quiet-bg`, `--quiet-ink`, `--quiet-muted`, `--quiet-border`) and one component, `renderPanel`, that picks the style from the event's register.
 - **Documentary style** (the real world): plain serif text on white, no comic styling, a two-column table that stacks on phones.
 - **Accessibility, checked automatically** by `tools/shots.mjs` on every event at 1280px and 390px:
   - All visible text meets WCAG AA contrast (8,900+ elements), and no page is wider than a phone screen.

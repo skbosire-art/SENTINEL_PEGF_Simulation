@@ -26,6 +26,8 @@
   const concern = (id) => D.CONCERNS.find((c) => c.id === id);
   const tone = (v, good = 65, mid = 40) => (v >= good ? 'good' : v >= mid ? 'mid' : 'bad');
   const GRADES = C.grades;
+  // A grade's description, measured at the end of year five, or in the year the game ended early.
+  const gradeDesc = (g, run) => fill(g.desc, { when: run && run.ended ? fill(C.gradeWhen[run.ended] || C.gradeWhen.full, { year: run.year }) : C.gradeWhen.full });
   const GROUPS = D.LISTEN.groups;
   const METER_NAMES = C.rollout.meters;
 
@@ -174,7 +176,7 @@
       </section>
       <section class="panel">
         <h3>How you're graded</h3>
-        <ul class="tight small">${Object.values(GRADES).filter((g) => !g.hidden).map((g) => `<li><b>${g.name}:</b> ${g.desc}</li>`).join('')}</ul>
+        <ul class="tight small">${Object.values(GRADES).filter((g) => !g.hidden).map((g) => `<li><b>${g.name}:</b> ${gradeDesc(g)}</li>`).join('')}</ul>
         <p class="small muted" style="margin-top:.6rem">${b.gradedNote}</p>
       </section>
       <div class="actions">
@@ -381,7 +383,7 @@
     const aside = A.states[st].firstPerson
       ? A.asides.find((x) => x.years[run.year] && E.matches(state, x.if))
       : null;
-    return { caption: s.caption, scene: s.scene, aside: aside ? aside.years[run.year] : '' };
+    return { caption: s.caption, aside: aside ? aside.years[run.year] : '' };
   }
 
   // Amani's panel. Years 1 and 2: a thin strip at the foot of the page, easy to miss (larger if the
@@ -401,7 +403,7 @@
       tone: s.tone,
       intro: run.yearInfo.revealed ? `<p class="amani-reveal">${A.reveal}</p>` : '',
       caption: firstPerson ? { who: A.name, text: s.caption } : null,
-      body: `${firstPerson ? '' : `<p class="amani-caption">${s.caption}</p>`}${s.aside ? `<p class="amani-aside">${s.aside}</p>` : ''}<p class="amani-scene">${s.scene}</p>`,
+      body: `${firstPerson ? '' : `<p class="amani-caption">${s.caption}</p>`}${s.aside ? `<p class="amani-aside">${s.aside}</p>` : ''}`,
     });
   }
 
@@ -525,6 +527,9 @@
       ${early ? amaniPanel(run, amaniSize) : ''}`;
   }
 
+  // Ends a title as a sentence without doubling its own full stop ("Port Haven, 2:47 a.m.").
+  const endSentence = (t) => (/[.!?]$/.test(t) ? t : `${t}.`);
+
   function verdict(gpa) {
     return C.verdicts.find(([min]) => gpa >= min)[1];
   }
@@ -591,11 +596,11 @@
     const rows = [
       [R.lock.prompt, `Design locked: ${designSummary(state.design)}.`, said('lock')],
       ...(night ? [[R.night.prompt, `Year 2: you chose to ${night.choice.charAt(0).toLowerCase() + night.choice.slice(1)}. ${night.outcome}`, said('night')]] : []),
-      [R.end.prompt, `Final GPA ${g.gpa.toFixed(2)}. ${verdict(g.gpa)}`, said('end')],
+      [R.end.prompt, `Final GPA ${g.gpa.toFixed(2)}. ${verdict(g.gpa)}`, said('end'), R.noneEnd],
     ];
-    return `<section class="panel"><h3>${C.debrief.wordsTitle}</h3><div class="words">${rows.map(([q, outcome, words]) => `
+    return `<section class="panel"><h3>${C.debrief.wordsTitle}</h3><div class="words">${rows.map(([q, outcome, words, blank = R.none]) => `
       <div class="word-row"><p class="small mono">${q}</p><p class="small">${esc(outcome)}</p>
-        <blockquote class="${words ? '' : 'none'}">${words ? `"${esc(words)}"` : R.none}</blockquote></div>`).join('')}</div></section>`;
+        <blockquote class="${words ? '' : 'none'}">${words ? `"${esc(words)}"` : blank}</blockquote></div>`).join('')}</div></section>`;
   }
 
   function strongPaths() {
@@ -641,14 +646,14 @@
     const b = g.business;
     const weakest = [...g.dims].sort((a, b2) => a.score - b2.score).slice(0, 2);
     const tiles = g.dims.map((x) => `
-      <div class="grade"><div class="letter ${x.letter[0]}">${x.letter}</div><div class="dim">${GRADES[x.id].name}${GRADES[x.id].hidden ? ` <span class="chip">${B.hiddenGrade}</span>` : ''}</div><div class="why">${GRADES[x.id].desc} <b>${x.score}/100</b></div></div>`).join('');
+      <div class="grade"><div class="letter ${x.letter[0]}">${x.letter}</div><div class="dim">${GRADES[x.id].name}${GRADES[x.id].hidden ? ` <span class="chip">${B.hiddenGrade}</span>` : ''}</div><div class="why">${gradeDesc(GRADES[x.id], run)} <b>${x.score}/100</b></div></div>`).join('');
     const stat = (label, value, note = '') => `<div class="stat"><div class="label">${label}</div><div class="value">${value}</div>${note ? `<div class="small muted">${note}</div>` : ''}</div>`;
-    const moments = run.ledger.map((r) => `<li><b>Year ${r.year}: ${esc(r.event)}.</b> You chose: <i>${esc(r.choice)}</i>. ${esc(r.outcome)}</li>`).join('');
+    const moments = run.ledger.map((r) => `<li><b>Year ${r.year}: ${esc(endSentence(r.event))}</b> You chose: <i>${esc(r.choice)}</i>. ${esc(r.outcome)}</li>`).join('');
     const epilogue = run.epilogue.length ? `
       <div class="issue-block"><h3>${B.epilogueTitle}</h3><p class="small">${B.epilogueIntro}</p>
         <ol class="moments">${run.epilogue.map((e) => `<li>${e.text} <span class="chip red">Trust ${signed(D.EPILOGUE_HIT.trust)}</span> <span class="chip red">Legitimacy ${signed(D.EPILOGUE_HIT.legitimacy)}</span>${noteList(e.notes)}</li>`).join('')}</ol></div>` : '';
     const st = amaniState(run);
-    const amani = renderPanel({ register: 'quiet', cls: 'amani open', label: B.amaniTitle, place: B.amaniTitle, ...D.AMANI.epilogueCard, text: D.AMANI.epilogue[st] });
+    const amani = renderPanel({ register: 'quiet', cls: 'amani open', label: B.amaniTitle, place: B.amaniTitle, ...D.AMANI.epilogueCards[st], text: D.AMANI.epilogue[st] });
 
     return `
       <section class="panel yellow issue">
@@ -999,7 +1004,7 @@
       ...E.piMoments(state).map((m) => `  ${m.where}: ${m.did}.${m.shows.length ? ' Showed ' + m.shows.map((v) => D.PI.values[v]).join(', ') + '.' : ''}${m.skips.length ? ' Skipped ' + m.skips.map((v) => D.PI.values[v]).join(', ') + '.' : ''}`),
       '',
       'IN YOUR OWN WORDS',
-      ...['lock', 'night', 'end'].map((k) => `  ${D.PI.reflect[k].prompt}\n    ${(state.reflections[k] || '').trim() || D.PI.reflect.none}`),
+      ...['lock', 'night', 'end'].map((k) => `  ${D.PI.reflect[k].prompt}\n    ${(state.reflections[k] || '').trim() || (k === 'end' ? D.PI.reflect.noneEnd : D.PI.reflect.none)}`),
     ];
     download(new Blob([lines.join('\n')], { type: 'text/plain' }), 'threshold-results.txt');
   }

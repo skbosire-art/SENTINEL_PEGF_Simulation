@@ -88,10 +88,10 @@ check('The real-world section is the author\'s case, with a date field and linke
   assert.strictEqual(RW.title, 'The real world');
   assert.ok(/^[A-Z][a-z]+ \d{4}$/.test(RW.lastChecked), RW.lastChecked);
   same(RW.columns, ['In the game', 'In real life']);
-  same(RW.pairs.map((p) => p.game), ['The contract terms', 'Listen First', 'Amani goes to the press', 'The Exit', 'The Ruling', 'Reviewer Welfare', 'Every City Wants One']);
+  same(RW.pairs.map((p) => p.game), ['The Exit', 'The contract terms', 'Listen First', 'Amani goes to the press', 'The Exit', 'The Ruling', 'Reviewer Welfare', 'Every City Wants One']);
   same(RW.sections.map((x) => x.title), ['Closer to SENTINEL', 'What the companies say', 'Where it stands', 'The workers organized']);
   assert.ok(RW.sections.find((x) => x.title === 'Where it stands').text.startsWith('As of {lastChecked},'));
-  assert.strictEqual(RW.sources.length, 7);
+  assert.strictEqual(RW.sources.length, 9);
   for (const x of RW.sources) assert.ok(/^https:\/\//.test(x.url), x.url);
   assert.ok(!('placeholder' in RW) && !/TODO\(Sandrah\)/.test(fs.readFileSync(path.join(__dirname, '..', 'js', 'data.js'), 'utf8')));
   same(D.LESSONS.sentinel.map((l) => l.title), ['Meaningful human control']);
@@ -107,13 +107,30 @@ check('The reference path is gone and there are exactly the four discussion ques
   ]);
 });
 
+check('Debrief copy: blank final reflection, grade timing and the real-world Exit row', () => {
+  assert.strictEqual(D.PI.reflect.noneEnd, 'You did not write anything.');
+  assert.strictEqual(D.PI.reflect.none, 'You did not write a reason.');
+  assert.ok(D.COPY.grades.trust.desc.includes('{when}'));
+  assert.strictEqual(D.COPY.gradeWhen.full, 'at the end of year five');
+  assert.strictEqual(D.COPY.gradeWhen.defunded, 'when your funding was cut in Year {year}');
+  const RW = D.COPY.debrief.realWorld;
+  assert.strictEqual(RW.pairs[0].game, 'The Exit');
+  assert.ok(RW.pairs[0].real.startsWith('On April 16, 2026, Sama gave 1,108 Nairobi staff notice of redundancy'));
+  const urls = RW.sources.map((s) => s.url);
+  assert.ok(urls.includes('https://citizen.digital/article/sama-source-to-fire-1108-employees-after-facebook-parent-meta-ends-nairobi-office-contract-n380870'));
+  assert.ok(urls.includes('https://www.the-star.co.ke/business/2026-04-18-shock-redundancy-blow-as-meta-pullout-triggers-1108-job-cuts-at-sama-nairobi-hub'));
+});
+
 check('Cards are text only: Amani has a quiet sound word in every state, and no art or images are left', () => {
   const words = { steady: 'CLINK.', tired: 'tap... tap... tap...', struggling: '...', gone: 'CLICK.', placed: 'SHHH...' };
   for (const [k, w] of Object.entries(words)) {
     assert.strictEqual(D.AMANI.states[k].sfx, w, k);
     assert.ok(['slate', 'gray', 'pale'].includes(D.AMANI.states[k].tone), `${k} tone`);
   }
-  assert.strictEqual(D.AMANI.epilogueCard.sfx, 'SKRRT');
+  const ep = Object.fromEntries(Object.entries(D.AMANI.epilogueCards).map(([k, v]) => [k, v.sfx]));
+  assert.strictEqual(JSON.stringify(ep), JSON.stringify({ steady: 'SKRRT', tired: 'tap... tap... tap...', struggling: '...', gone: '...', placed: '...' }));
+  assert.ok(/trains the new reviewers/.test(D.AMANI.epilogue.steady) && Object.keys(D.AMANI.epilogue).every((k) => D.AMANI.epilogueCards[k]), 'SKRRT only where she trains reviewers');
+  for (const st of Object.values(D.AMANI.states)) for (const y of st.years) assert.deepStrictEqual(Object.keys(y), ['caption'], 'no scene lines left');
   const quiet = Object.fromEntries(D.ARC.filter((e) => e.register === 'quiet').map((e) => [e.id, e.sfx]));
   assert.strictEqual(JSON.stringify(quiet), JSON.stringify({ backlog: 'TICK... TICK... TICK...', night: 'RING... RING...', exit: 'THUD.' }));
   const found = [];

@@ -122,8 +122,8 @@ console.log(pictures ? `PICTURES OR BROKEN IMAGES ON EVENT SCREENS: ${pictures}`
 const downloads = readdirSync(OUT);
 const filesOk = downloads.includes('threshold-certificate.png') && downloads.includes('threshold-results.txt');
 console.log(filesOk ? 'Certificate and results downloaded' : 'DOWNLOAD MISSING: ' + downloads.join(', '));
-const wordsOk = /I wanted to hear from the people closest to the risk\./.test(pageText.debrief) && /You did not write a reason\./.test(pageText.debrief);
-console.log(wordsOk ? 'Reflections come back in the debrief (written and blank)' : 'REFLECTIONS MISSING FROM THE DEBRIEF');
+const wordsOk = /I wanted to hear from the people closest to the risk\./.test(pageText.debrief) && /You did not write a reason\./.test(pageText.debrief) && /You did not write anything\./.test(pageText.debrief) && !/\.\.\s*You chose/.test(pageText.debrief);
+console.log(wordsOk ? 'Reflections come back in the debrief (written, blank reason, blank final words), no double full stops in the pivotal moments' : 'REFLECTIONS OR PIVOTAL MOMENTS WRONG IN THE DEBRIEF');
 const debriefOk = /What your choices showed/.test(pageText.debrief) && !/Principled Innovation/i.test(pageText.debrief) && /ISSUE #5/i.test(pageText.debrief) && /The real world/.test(pageText.debrief) && !/Reference path/i.test(pageText.debrief);
 console.log(debriefOk ? 'Debrief has the Issue #5 epilogue, "What your choices showed" and real-world section, and no reference path' : 'DEBRIEF SECTIONS WRONG');
 const noteOk = /This simulation includes themes of workplace trauma\. It does not show violent content\./.test(pageText.brief);
