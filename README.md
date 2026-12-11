@@ -15,9 +15,9 @@ network, through four phases in Meridian City:
 
 | Phase | What happens |
 |---|---|
-| **PH-I Design** | Listen to three of six groups first. Then set the rollout speed, choose safeguards, set the Port Halcyon reviewer contract, and write one or two tripwires. |
+| **PH-I Design** | Listen to three of six groups first. Then set the rollout speed, choose safeguards, set the Port Haven reviewer contract, and write one or two tripwires. |
 | **PH-II Oversight** | Stakeholders react. Regulators set a review delay and fine based on your worst open risk. Choose pivots or retrofit safeguards at 1.5× cost. |
-| **PH-III Rollout** | Five years, each with one story event (The Backlog, Port Halcyon at 2:47 a.m., The Exit, The Ruling, Every City Wants One) and one public event. Incidents come from the risks you left open, once SENTINEL has launched. Options are shuffled. Secrets can come back, tripwires fire, and floors bite: Legitimacy at 0 grounds SENTINEL, and investor patience below 0 ends the game. |
+| **PH-III Rollout** | Five years, each with one story event (The Backlog, Port Haven at 2:47 a.m., The Exit, The Ruling, Every City Wants One) and one public event. Incidents come from the risks you left open, once SENTINEL has launched. Options are shuffled. Secrets can come back, tripwires fire, and floors bite: Legitimacy at 0 grounds SENTINEL, and investor patience below 0 ends the game. |
 | **PH-IV Debrief** | An Issue #5 epilogue, letter grades for Public Safety, Reviewer Welfare, Trust, Legitimacy and Business, a Principled Innovation map built from your choices, your own reflections, three strong paths (from the second playthrough), a plain real-world section, discussion questions, certificate and results export. |
 
 Plan on about 20 minutes.
@@ -55,8 +55,10 @@ Most changes only touch `js/data.js`. SENTINEL has a hidden risk profile across 
 (safety, misuse, privacy). Safeguards and pivots reduce specific concerns. Story events live in
 `ARC` (one per year) and `POOL` (public events with conditions), and choices that come back later
 live in `ECHOES`. Every event has three options, a `register` (`public` or `quiet`) and one option
-tagged `kindest`. The register picks the visual style: public panels are loud comic panels, quiet
-panels (Port Halcyon) are grayscale with no sound effects. Quiet colors are CSS variables starting
+tagged `kindest`. Every card is text only: a sound word (`sfx`), a caption box from `place` and
+`time`, the title and the story. The register picks the style: public cards are loud comic panels
+with a tilted sound word on a starburst; quiet cards (Port Haven and Amani) are muted, with a small
+level sound word in a `tone` (slate, gray or pale). Quiet colors are CSS variables starting
 `--quiet-` in `styles.css`. How the model works is described in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ### Checking after edits

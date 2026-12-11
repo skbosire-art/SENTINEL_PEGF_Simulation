@@ -77,9 +77,19 @@ check('Every story event has three options, a register and exactly one kindest o
   }
 });
 
-check('Quiet events have no sound effect and no exclamation marks', () => {
+check('Every card has a sound word, a place and a time', () => {
+  const cards = [...storyEvents, ['SUSPENSION', D.SUSPENSION], ['TRIPWIRES.event', D.TRIPWIRES.event]];
+  for (const [id, e] of cards) {
+    assert.ok(e.sfx && e.sfx.trim(), `${id}: no sound word`);
+    assert.ok(e.place && e.time, `${id}: no place or time`);
+    if (e.register !== 'quiet') assert.ok(!e.tone, `${id}: loud cards have no muted tone`);
+  }
+});
+
+check('Quiet events have a muted sound word and no exclamation marks', () => {
   for (const [id, e] of storyEvents.filter(([, e]) => e.register === 'quiet')) {
-    assert.ok(!e.sfx, `${id} has sfx`);
+    assert.ok(['slate', 'gray', 'pale'].includes(e.tone), `${id}: tone ${e.tone}`);
+    assert.ok(!e.sfx.includes('!'), `${id}: "${e.sfx}"`);
     const texts = [e.title, e.text, ...(e.variants || []).map((v) => v.text)];
     for (const o of e.options) texts.push(o.label, o.outcome, ...(o.variants || []).flatMap((v) => [v.label, v.outcome]));
     for (const t of texts.filter(Boolean)) assert.ok(!t.includes('!'), `${id}: "${t}"`);
@@ -322,7 +332,7 @@ check('The Whistleblower never comes in the same year as Amani\'s call', () => {
 
 // ---------- playtest bugs (Group 3) ----------
 
-check('"Reviewers" only ever means the Port Halcyon workers, never the regulators', () => {
+check('"Reviewers" only ever means the Port Haven workers, never the regulators', () => {
   const S = D.COPY.stakeholders;
   const texts = [...Object.values(D.LISTEN.groups.regulators), ...Object.values(S.regulators), ...Object.values(S.regulatorsReview)].filter((t) => typeof t === 'string');
   for (const t of texts) assert.ok(!/reviewer/i.test(t), t);

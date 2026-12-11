@@ -606,6 +606,8 @@
     return {
       title: T.event.title,
       sfx: T.event.sfx,
+      place: T.event.place,
+      time: T.event.time,
       text,
       options: [
         { label: keep.label, effect: { ...keep.effect, flag: 'kept_tripwire' }, outcome: keep.outcome, tripwire: 'kept' },

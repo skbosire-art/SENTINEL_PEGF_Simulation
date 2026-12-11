@@ -113,7 +113,7 @@ for (const f of jsFiles) {
     if (/REAL-WORLD SECTION START/.test(l)) { inside = true; return; }
     if (/REAL-WORLD SECTION END/.test(l)) { inside = false; return; }
     if (inside) { realWorldLines++; return; }
-    const hit = l.match(/\b(Sama|Meta|OpenAI|Majorel|Motaung|Facebook|TikTok|ChatGPT|TIME|TechCrunch|Pulitzer|RNZ|CNN)\b/) || l.match(/\b(sama|openai|majorel|motaung|facebook|tiktok|chatgpt)\b/i);
+    const hit = l.match(/\b(Sama|Meta|OpenAI|Majorel|Motaung|Facebook|TikTok|ChatGPT|TIME|TechCrunch|Pulitzer|RNZ|CNN|Google|Gemini)\b/) || l.match(/\b(sama|openai|majorel|motaung|facebook|tiktok|chatgpt)\b/i);
     if (hit) nameHits.push(`${f}:${i + 1} "${hit[0]}"`);
   });
 }

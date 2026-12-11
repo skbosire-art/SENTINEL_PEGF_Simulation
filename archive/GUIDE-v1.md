@@ -123,7 +123,7 @@ The six concerns are weighted for the overall harm score: Safety 1.0, Misuse 1.0
 |---|---|---|---|---|---|---|
 | Meridian City | Move fast, sue later | 1.2 | 1.0 | 0.30 | 0.50 | — |
 | Novara Union | Precaution first | 1.15 | 1.0 | **0.90** | 0.60 | privacy ×0.85, equity ×0.9 |
-| Port Halcyon | High need, thin guardrails | 0.7 | **1.4** | 0.15 | 0.45 | equity ×1.3, misuse ×1.2, consent ×1.15 |
+| Port Haven | High need, thin guardrails | 0.7 | **1.4** | 0.15 | 0.45 | equity ×1.3, misuse ×1.2, consent ×1.15 |
 | Global Launch | Everywhere, all at once | **1.5** | **1.5** | 0.70 | 0.45 | misuse ×1.25, equity ×1.1, **all risks ×1.25** |
 
 ### 4.2 Release models

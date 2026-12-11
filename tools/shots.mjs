@@ -1,6 +1,7 @@
 // Usage: node tools/shots.mjs: puts every event on screen at 1280px and 390px wide in headless
-// Chrome, saves screenshots to /tmp/threshold-shots/events, checks quiet events have no sound-effect
-// elements, and runs a WCAG AA contrast check on every screen (both visual registers).
+// Chrome, saves screenshots to /tmp/threshold-shots/events, checks every card is text only with the
+// right kind of sound word and a place box, and runs a WCAG AA contrast check on every screen (both
+// visual registers), including the decorative sound words.
 import { mkdirSync, rmSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { launch, sleep, CONTRAST_CHECK } from './chrome.mjs';
@@ -72,6 +73,24 @@ const screens = [
 ];
 
 const problems = [];
+const sfxSeen = new Map();
+// Sound words are aria-hidden, so the general check skips them. Large text needs 3:1 against what
+// is behind it: the starburst on loud cards, the card on quiet ones. A word passes on its fill, or on
+// its ink outline when the outline is at least 1.25px (the outline is the edge of every letter).
+const SFX_CONTRAST = `(() => {
+  const rgb = (c) => (/rgba?\\(([^)]+)\\)/.exec(c) || [0, '255,255,255'])[1].split(/[\\s,\\/]+/).filter(Boolean).map(Number);
+  const lin = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+  const lum = (c) => 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]);
+  const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+  const bgOf = (el) => { for (let e = el; e; e = e.parentElement) { const c = getComputedStyle(e).backgroundColor; const v = rgb(c); if (v.length < 4 || v[3] > 0) { if (c !== 'rgba(0, 0, 0, 0)') return v; } } return [255, 255, 255]; };
+  return [...document.querySelectorAll('.sfx')].map((el) => {
+    const cs = getComputedStyle(el), quiet = el.classList.contains('sfx-quiet');
+    const back = quiet ? bgOf(el.parentElement) : rgb(getComputedStyle(el, '::after').backgroundColor);
+    const fill = ratio(rgb(cs.color), back), outline = ratio(rgb(cs.webkitTextStrokeColor), back);
+    const ok = fill >= 3 || (parseFloat(cs.webkitTextStrokeWidth) >= 1.25 && outline >= 3);
+    return { text: el.textContent.trim(), quiet, fill: Math.round(fill * 100) / 100, outline: Math.round(outline * 100) / 100, ok };
+  });
+})()`;
 let checked = 0, files = 0;
 for (const sc of screens) {
   await stage(sc);
@@ -84,15 +103,26 @@ for (const sc of screens) {
     const res = await c.ev(CONTRAST_CHECK);
     checked += res.checked;
     for (const f of res.fails) problems.push(`${sc.name} @${w}: contrast ${f.ratio} < ${f.need} on ${f.where} "${f.text}"`);
+    const pics = await c.ev(`document.querySelectorAll('.panel img, .panel svg').length + [...document.images].filter((i) => i.complete && !i.naturalWidth).length`);
+    if (pics) problems.push(`${sc.name} @${w}: ${pics} image(s), drawing(s) or broken image(s) on the page`);
+    const words = await c.ev(SFX_CONTRAST);
+    for (const x of words) {
+      sfxSeen.set(`${x.text} (${x.quiet ? 'quiet' : 'loud'})`, x);
+      if (!x.ok) problems.push(`${sc.name} @${w}: sound word "${x.text}" fill ${x.fill}:1, outline ${x.outline}:1 on its backdrop`);
+    }
+    if (sc.kind || sc.name.startsWith('amani')) {
+      const head = await c.ev(`[...document.querySelectorAll('#event, .amani')].map((p) => !!p.querySelector('.place-box') && !!p.querySelector('.sfx')).every(Boolean)`);
+      if (!head) problems.push(`${sc.name} @${w}: a card is missing its sound word or place box`);
+    }
     if (sc.quiet) {
-      const sfx = await c.ev(`document.querySelectorAll('#event .sfx').length`);
-      if (sfx) problems.push(`${sc.name}: quiet event has ${sfx} sound-effect element(s)`);
+      const loudWords = await c.ev(`document.querySelectorAll('#event .sfx:not(.sfx-quiet)').length`);
+      if (loudWords) problems.push(`${sc.name}: quiet event has a loud sound word`);
       const isQuiet = await c.ev(`!!document.querySelector('#event.quiet')`);
       if (!isQuiet) problems.push(`${sc.name}: not rendered in the quiet style`);
     }
     if (sc.kind && !sc.quiet) {
-      const loud = await c.ev(`!!document.querySelector('#event.public')`);
-      if (!loud) problems.push(`${sc.name}: not rendered in the public style`);
+      const loud = await c.ev(`!!document.querySelector('#event.public .sfx:not(.sfx-quiet)')`);
+      if (!loud) problems.push(`${sc.name}: not rendered in the public style with a loud sound word`);
     }
     // Narrow screens: nothing wider than the viewport, and telemetry visible at the top.
     if (w < 600) {
@@ -119,6 +149,8 @@ console.log(`Keyboard: ${kb.length} options are focusable buttons${disabledWhy.l
 
 console.log(`${files} screenshots in ${OUT} · ${checked} text elements checked for contrast`);
 console.log(c.errors.length ? 'JS ERRORS:\n' + c.errors.join('\n') : 'No JS errors');
-console.log(problems.length ? `PROBLEMS (${problems.length}):\n` + problems.join('\n') : 'No problems: quiet events have no sound effects, both styles pass WCAG AA contrast');
+console.log('Sound words (contrast against their backdrop, large text needs 3:1):');
+for (const [k, x] of [...sfxSeen].sort()) console.log(`  ${k.padEnd(34)} fill ${String(x.fill).padStart(5)}:1  outline ${String(x.outline).padStart(5)}:1  ${x.ok ? (x.fill >= 3 ? 'pass' : 'pass by outline') : 'FAIL'}`);
+console.log(problems.length ? `PROBLEMS (${problems.length}):\n` + problems.join('\n') : 'No problems: every card is text only, quiet cards have quiet sound words, both styles pass WCAG AA contrast');
 if (problems.length || c.errors.length) process.exitCode = 1;
 c.close();

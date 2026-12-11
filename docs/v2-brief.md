@@ -23,7 +23,7 @@ THRESHOLD v1 is a playable decision simulation: the player is CTO of Helix Forge
 **v2 direction:**
 
 - **One technology:** SENTINEL Grid (autonomous AI defense network).
-- **One hidden story:** SENTINEL learns from threat footage that human reviewers label, working for an outsourced contractor in Port Halcyon. The question running through the game is whether those reviewers are Helix Forge's responsibility.
+- **One hidden story:** SENTINEL learns from threat footage that human reviewers label, working for an outsourced contractor in Port Haven. The question running through the game is whether those reviewers are Helix Forge's responsibility.
 - **Two PI practices**, built into the mechanics:
   - **Engage multiple and diverse perspectives** (Civic)
   - **Navigate uncertainty and mitigate consequences** (Performance)
@@ -74,7 +74,7 @@ THRESHOLD v1 is a playable decision simulation: the player is CTO of Helix Forge
 **Keep:**
 - SENTINEL Grid and its existing incidents that fit (Ghost in the Grid, Always Watching, Obsidian Hijack)
 - Meridian City as the launch city (fixed)
-- Port Halcyon, now the city where the review contractor operates (no longer a market choice)
+- Port Haven, now the city where the review contractor operates (no longer a market choice)
 - Rollout speed (Moonshot / Staged / Long trials)
 - The 1.5× retrofit cost in Phase II (it teaches the Collingridge dilemma well)
 
@@ -110,17 +110,17 @@ Add a step at the start of Phase I. The player has **3 consultation slots** and 
 | Vanguard League (heroes) | Misuse and hijack risk |
 | City regulators | What will slow approval |
 | Helix Forge investors | Pressure to launch fast |
-| Port Halcyon reviewers (via a contractor site visit) | **Reveals the Reviewer Welfare meter and the review workload** |
+| Port Haven reviewers (via a contractor site visit) | **Reveals the Reviewer Welfare meter and the review workload** |
 | Obsidian Syndicate intel (red-team) | Attack paths |
 
 Rules:
-- A group you skip stays vague in Phase II ("Something is brewing in Port Halcyon.")
+- A group you skip stays vague in Phase II ("Something is brewing in Port Haven.")
 - Store which groups were heard in `state.listened[]`. The debrief and some events use it.
 - Risks are **not** shown as chips up front. Listening is how you learn them. This replaces the misleading risk chips.
 
 ### 2.2 Reviewer contract terms (new design step)
 
-The player sets three things for the Port Halcyon contract:
+The player sets three things for the Port Haven contract:
 
 | Setting | Options | Effect |
 | --- | --- | --- |
@@ -184,7 +184,7 @@ These five events always appear in this order. One extra "public" event per year
 | Year | Event | Register | Dilemma | Options (shuffled) |
 | --- | --- | --- | --- | --- |
 | 1 | **The Backlog** | quiet | SENTINEL needs 2 million more hours of labeled footage before launch. Every month of delay is a month without protection. | Delay launch 4 months and hire more reviewers · Ask the contractor for double shifts · Train on synthetic footage (raises the chance of misreads later) |
-| 2 | **Port Halcyon, 2:47 a.m.** | quiet | Amani tells a reporter what the job does to people. | Meet the reviewers and fund independent clinical care · Leave it to the contractor ("they are not our employees") · Offer settlements with NDAs |
+| 2 | **Port Haven, 2:47 a.m.** | quiet | Amani tells a reporter what the job does to people. | Meet the reviewers and fund independent clinical care · Leave it to the contractor ("they are not our employees") · Offer settlements with NDAs |
 | 3 | **The Exit** | quiet | The contractor wants to drop the contract and let 260 reviewers go. A new vendor offers a cheaper deal but will not hire ex-reviewers. | Bring the team in-house · Switch vendors · Fund severance and job placement, then switch vendors |
 | 4 | **The Ruling** | public | The Global Oversight Accord tribunal decides whether Helix Forge is the reviewers' real employer. The outcome depends on employment model and flags. | Accept and settle · Appeal · Accept and publish a reviewer standard for the industry |
 | 5 | **Every City Wants One** | public | Twelve cities want SENTINEL. Scaling needs 10× the review work. | Scale with your reviewer standards (slower) · Scale with automated labeling (faster, accuracy risk) · Hold at current cities |
@@ -207,7 +207,7 @@ Used for every `register: "quiet"` event and for Amani's panel.
 - Desaturated or grayscale, thin borders, more white space
 - No sound effects, no bursts, no exclamation marks
 - Small caption boxes in first person: "Shift 6 of 6. I stopped counting the videos."
-- Headers are a place and a time, not a shout: "Port Halcyon, 2:47 a.m."
+- Headers are a place and a time, not a shout: "Port Haven, 2:47 a.m."
 - Art shows faces lit by screens, hands, clocks, empty chairs. Never what is on the screen.
 
 Implement this as CSS tokens and a component, not one-off styles:
@@ -321,7 +321,7 @@ These answer the open questions in `docs/ARCHITECTURE.md` section 9. Where they 
 
 ## Decisions (agreed during Phase 2, 9 December 2026)
 
-11. **Reviewer Welfare tripwires** are only offered to players who consulted the Port Halcyon reviewers.
+11. **Reviewer Welfare tripwires** are only offered to players who consulted the Port Haven reviewers.
 12. **Year 6 epilogue scandals** cost Trust −10 and Legitimacy −8 each before grading.
 13. **The review contractor** is called **Tidewell Data Services**.
 14. **The Phase I sidebar** shows only capital committed and a "What you heard" panel. All projections are revealed in Phase II.

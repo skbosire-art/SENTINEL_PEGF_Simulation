@@ -9,6 +9,7 @@
   --green: #1f9d74;
   --green-dark: #146b4f; /* text-safe green (white on it passes AA) */
   --purple: #6d28d9;
+  --cyan: #22d3ee; /* sound-word fill on purple bursts */
   --muted: #5f574d;
   --line: 3px solid var(--ink);
   --shadow: 6px 6px 0 var(--ink);
@@ -16,7 +17,7 @@
   --body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --mono: 'Space Mono', ui-monospace, Menlo, monospace;
 
-  /* Quiet register (v2 4.2): Port Halcyon. Grayscale, thin lines, more room. */
+  /* Quiet register (v2 4.2): Port Haven. Grayscale, thin lines, more room. */
   --quiet-bg: #f3f3f1;
   --quiet-paper: #ffffff;
   --quiet-ink: #242424;
@@ -239,15 +240,43 @@ input[type='range'] { flex: 1; min-width: 220px; accent-color: var(--red); heigh
 .event.incident { background: #fff1f2; }
 .event.scandal { background: #f5f3ff; }
 .event.opportunity { background: #eff6ff; }
-.sfx {
-  position: absolute; top: -26px; right: 18px; transform: rotate(6deg);
-  font-family: var(--display); font-size: 2.2rem; color: var(--yellow); letter-spacing: 0.04em;
-  -webkit-text-stroke: 1.5px var(--ink); text-shadow: 3px 3px 0 var(--ink);
-  padding: 0.3rem 1.1rem; background: var(--red); border: var(--line);
-  clip-path: polygon(0% 18%, 9% 0%, 22% 12%, 38% 0%, 52% 12%, 68% 0%, 80% 12%, 94% 0%, 100% 22%, 92% 50%, 100% 80%, 90% 100%, 74% 88%, 58% 100%, 44% 88%, 28% 100%, 14% 88%, 0% 100%, 6% 55%);
+/* Card head: the sound word, then the place-and-time caption box (and, on loud cards, the category). */
+.card-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; margin: 0 0 0.8rem; }
+.place-box {
+  display: inline-block; margin: 0; padding: 0.2rem 0.55rem; background: #fffdf6; color: var(--ink);
+  border: 2px solid var(--ink); font-family: var(--mono); font-size: 0.78rem; font-weight: 700; letter-spacing: 0.02em;
 }
-.event.opportunity .sfx { background: var(--blue); }
-.event.scandal .sfx { background: var(--purple); }
+.card-head .kicker { margin: 0; }
+/* Sound words (decorative, aria-hidden). Loud: big, tilted, outlined, on a halftone starburst
+   (an ink copy behind it gives the burst its outline and a solid offset shadow). */
+.sfx {
+  --fill: var(--yellow); --burst: var(--red); --dots: rgb(0 0 0 / 0.2);
+  position: relative; z-index: 0; display: inline-block; margin: 0.9rem 0 1.3rem 1.2rem; padding: 0.55rem 1.5rem;
+  transform: rotate(-5deg); transform-origin: left center;
+  font-family: var(--display); font-size: clamp(2.1rem, 8vw, 3.1rem); line-height: 1; letter-spacing: 0.05em; white-space: nowrap;
+  color: var(--fill); -webkit-text-stroke: 2.5px var(--ink); paint-order: stroke fill; text-shadow: 3px 3px 0 var(--ink);
+}
+.sfx::before, .sfx::after, .sfx span::before { content: ''; position: absolute; z-index: -1; clip-path: polygon(50% 0%, 60% 12%, 72% 12%, 78% 22%, 92% 26%, 88% 40%, 96% 50%, 88% 60%, 93% 75%, 78% 78%, 72% 87%, 60% 88%, 50% 98%, 40% 88%, 27% 91%, 22% 78%, 7% 75%, 12% 60%, 5% 50%, 12% 40%, 8% 25%, 22% 22%, 28% 12%, 40% 12%); }
+.sfx::before { inset: -0.55em -0.75em; background: var(--ink); transform: translate(5px, 5px); }
+.sfx span::before { inset: -0.55em -0.75em; background: var(--ink); }
+.sfx::after { inset: calc(-0.55em + 4px) calc(-0.75em + 5px); background: radial-gradient(circle, var(--dots) 1.4px, transparent 1.7px) 0 0 / 6px 6px, var(--burst); }
+.event.opportunity .sfx { --burst: var(--blue); }
+.event.echo .sfx, .event.scandal .sfx { --fill: var(--cyan); --burst: var(--purple); }
+.event.tripwire .sfx { --burst: #3a3330; --dots: rgb(255 255 255 / 0.14); }
+.event.arc .sfx { --fill: var(--red); --burst: var(--yellow); --dots: rgb(160 90 0 / 0.28); }
+@media (prefers-reduced-motion: no-preference) {
+  .sfx:not(.sfx-quiet) { animation: sfx-pop 0.35s cubic-bezier(0.2, 1.5, 0.4, 1) both; }
+}
+@keyframes sfx-pop { from { transform: rotate(-5deg) scale(0.6); opacity: 0; } to { transform: rotate(-5deg) scale(1); opacity: 1; } }
+/* Quiet: same lettering and outline, smaller, level, muted, no burst. */
+.sfx.sfx-quiet {
+  transform: none; margin: 0 0 0.8rem; padding: 0; font-size: 1.7rem; letter-spacing: 0.07em; white-space: normal;
+  -webkit-text-stroke-width: 2px; text-shadow: none;
+}
+.sfx-quiet::before, .sfx-quiet::after, .sfx-quiet span::before { content: none; }
+.sfx.sfx-quiet.tone-slate { --fill: #6b7f9e; }
+.sfx.sfx-quiet.tone-gray { --fill: #bdbdb8; }
+.sfx.sfx-quiet.tone-pale { --fill: #f3e7a1; }
 .fallout { font-family: var(--mono); font-size: 0.8rem; background: var(--ink); color: #fff; padding: 0.5rem 0.75rem; border-radius: 3px; margin: 0.6rem 0 1rem; }
 .options { display: grid; gap: 0.7rem; }
 .option {
@@ -329,20 +358,15 @@ ul.spill li { font-family: var(--mono); font-size: 0.78rem; background: #fff1f2;
 .avatar.unknown { background: #e7e2d8; color: var(--muted); border-style: dashed; }
 .bubble.unknown { background: #f4f1ea; color: var(--muted); border-style: dashed; box-shadow: none; }
 .event.echo { background: #f5f3ff; }
-.event.echo .sfx { background: var(--purple); }
 .event.suspension { background: #fff1f2; }
 .event.tripwire { background: #fffbea; }
-.event.tripwire .sfx { background: var(--ink); }
 /* ---------- Quiet register (v2 4.2) ---------- */
 .panel.quiet {
   background: var(--quiet-bg); color: var(--quiet-ink); border: var(--quiet-line); box-shadow: none;
   border-radius: 2px; padding: var(--quiet-space);
 }
 .quiet h3 { font-family: var(--quiet-font); font-weight: 600; font-size: 1.3rem; letter-spacing: 0; line-height: 1.3; }
-.quiet-head { font-family: var(--mono); font-size: 0.78rem; color: var(--quiet-muted); letter-spacing: 0.04em; margin: 0 0 1rem; }
 .quiet .lede { font-size: 1.02rem; line-height: 1.75; max-width: 62ch; }
-.quiet-art { color: var(--quiet-muted); width: min(300px, 70%); margin: 0 0 1.25rem; }
-.scene-art { display: block; width: 100%; height: auto; }
 .caption-box { margin: 1.25rem 0; padding: 0.7rem 0.95rem; background: var(--quiet-paper); border: var(--quiet-line); max-width: 46ch; }
 .caption-box blockquote { margin: 0; font-size: 0.95rem; }
 .caption-box figcaption { font-family: var(--mono); font-size: 0.72rem; color: var(--quiet-muted); margin-top: 0.35rem; }
@@ -364,25 +388,29 @@ ul.spill li { font-family: var(--mono); font-size: 0.78rem; background: #fff1f2;
 
 /* The Year 2 event fills the page. */
 .panel.quiet.takeover-panel { min-height: 82vh; padding: 3rem clamp(1.25rem, 5vw, 4rem); display: flex; flex-direction: column; justify-content: center; }
-.takeover-panel .quiet-art { width: min(380px, 80%); }
 .takeover-panel h3 { font-size: 1.6rem; }
 
-/* Amani: a thin strip in Years 1 and 2, larger if you met the reviewers, full after the reveal. */
-.amani.strip { padding: 0.4rem 0.9rem; margin-top: 2.5rem; }
-.amani.strip .quiet-head { display: inline; margin: 0 0.6rem 0 0; font-size: 0.7rem; }
+/* Amani: a thin strip in Years 1 and 2 (sound word, place box, her line), larger if you met the
+   reviewers, full after the reveal. */
+.amani.strip { padding: 0.5rem 0.9rem; margin-top: 2.5rem; }
+.amani.strip:not(.larger) { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.7rem; }
+.amani.strip:not(.larger) .sfx-quiet { font-size: 1.05rem; margin: 0; -webkit-text-stroke-width: 1.25px; }
+.amani.strip:not(.larger) .card-head { margin: 0; }
+.amani.strip:not(.larger) .place-box { font-size: 0.68rem; padding: 0.1rem 0.4rem; }
 .amani.strip .caption-box { display: inline; border: 0; padding: 0; background: none; margin: 0; }
-.amani.strip .caption-box blockquote, .amani.strip .amani-caption { display: inline; font-size: 0.8rem; }
+.amani.strip .caption-box blockquote, .amani.strip .amani-caption { display: inline; font-size: 0.8rem; margin: 0; }
 .amani.strip .caption-box figcaption, .amani.strip .amani-scene, .amani.strip .amani-reveal, .amani.strip .amani-aside { display: none; }
 .amani.strip.larger { padding: 1rem 1.25rem; }
-.amani.strip.larger .quiet-head { display: block; margin-bottom: 0.5rem; }
+.amani.strip.larger .sfx-quiet { font-size: 1.35rem; margin-bottom: 0.6rem; }
+.amani.strip.larger .card-head { margin-bottom: 0.5rem; }
 .amani.strip.larger .caption-box { display: block; border: var(--quiet-line); padding: 0.6rem 0.9rem; background: var(--quiet-paper); margin: 0.5rem 0; }
 .amani.strip.larger .caption-box blockquote { display: block; font-size: 0.9rem; }
 .amani.strip.larger .caption-box figcaption, .amani.strip.larger .amani-scene, .amani.strip.larger .amani-aside { display: block; }
-.amani .quiet-art { width: min(180px, 45%); margin-bottom: 0.75rem; }
 .amani-caption { margin: 0.35rem 0 0; font-size: 0.95rem; }
 .amani-aside { margin: 0.35rem 0 0; font-size: 0.9rem; color: var(--quiet-ink); }
 .amani-scene { margin: 0.3rem 0 0; font-size: 0.8rem; color: var(--quiet-muted); font-style: italic; }
 .amani-reveal { margin: 0 0 0.75rem; font-size: 0.88rem; border-left: 3px solid var(--quiet-border); padding-left: 0.6rem; }
+
 
 /* ---------- Debrief: the telemetry page turn (v2 4.4) ---------- */
 .reveal-pages { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; perspective: 1200px; }

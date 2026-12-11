@@ -107,4 +107,27 @@ check('The reference path is gone and there are exactly the four discussion ques
   ]);
 });
 
+check('Cards are text only: Amani has a quiet sound word in every state, and no art or images are left', () => {
+  const words = { steady: 'CLINK.', tired: 'tap... tap... tap...', struggling: '...', gone: 'CLICK.', placed: 'SHHH...' };
+  for (const [k, w] of Object.entries(words)) {
+    assert.strictEqual(D.AMANI.states[k].sfx, w, k);
+    assert.ok(['slate', 'gray', 'pale'].includes(D.AMANI.states[k].tone), `${k} tone`);
+  }
+  assert.strictEqual(D.AMANI.epilogueCard.sfx, 'SKRRT');
+  const quiet = Object.fromEntries(D.ARC.filter((e) => e.register === 'quiet').map((e) => [e.id, e.sfx]));
+  assert.strictEqual(JSON.stringify(quiet), JSON.stringify({ backlog: 'TICK... TICK... TICK...', night: 'RING... RING...', exit: 'THUD.' }));
+  const found = [];
+  const walk = (o, at) => {
+    if (!o || typeof o !== 'object') return;
+    for (const [k, v] of Object.entries(o)) {
+      if (['art', 'image', 'epilogueImage', 'credits'].includes(k)) found.push(`${at}.${k}`);
+      walk(v, `${at}.${k}`);
+    }
+  };
+  walk(D, 'D');
+  assert.strictEqual(found.join(', '), '', 'art or image fields left in data.js');
+  const ui = fs.readFileSync(path.join(__dirname, '..', 'js', 'ui.js'), 'utf8');
+  assert.ok(!/<svg|<img|sceneArt|assets\/scenes/.test(ui), 'drawings or images left in ui.js');
+});
+
 console.log(`\n${passed} checks passed`);

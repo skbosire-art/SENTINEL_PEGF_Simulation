@@ -32,7 +32,7 @@ TH.data = {
   LICENSE: { name: 'Licensed to the city', revMult: 0.8, adoptMult: 1.0 },
 
   // The people who label SENTINEL's training footage.
-  CONTRACTOR: { name: 'Tidewell Data Services', city: 'Port Halcyon', reviewers: 260 },
+  CONTRACTOR: { name: 'Tidewell Data Services', city: 'Port Haven', reviewers: 260 },
   REVIEWERS: {
     welfareBase: 35, // before contract terms and the care program
     floorUntilCall: 20, // until Amani's Year 2 call, welfare cannot drop below this (or its start, if lower); extra damage carries to Legitimacy
@@ -117,11 +117,11 @@ TH.data = {
         vague: 'The board seems calm. For now.',
       },
       reviewers: {
-        name: 'Port Halcyon reviewers', stakeholder: 'reviewers',
+        name: 'Port Haven reviewers', stakeholder: 'reviewers',
         meeting: 'A site visit to Tidewell Data Services.',
         heard: 'SENTINEL learns from footage that people watch and label, hour after hour. The reviewers you meet are polite and very tired. From now on, you can see how they are doing.',
         reveal: { welfare: true },
-        vague: 'Something is brewing in Port Halcyon.',
+        vague: 'Something is brewing in Port Haven.',
       },
       obsidian: {
         name: 'Obsidian Syndicate intel', stakeholder: 'rivals',
@@ -140,8 +140,8 @@ TH.data = {
     pay: {
       title: 'Pay',
       options: {
-        market: { name: 'Market rate', blurb: 'What other Port Halcyon vendors pay. The cheapest option.', annual: 8, welfare: 0, drift: -3 },
-        living: { name: 'Living wage', blurb: 'Enough to cover rent, food and school fees in Port Halcyon.', annual: 18, welfare: 12, drift: -1 },
+        market: { name: 'Market rate', blurb: 'What other Port Haven vendors pay. The cheapest option.', annual: 8, welfare: 0, drift: -3 },
+        living: { name: 'Living wage', blurb: 'Enough to cover rent, food and school fees in Port Haven.', annual: 18, welfare: 12, drift: -1 },
         premium: { name: 'Premium', blurb: 'Well above local wages. Reviewers can afford to take time off.', annual: 30, welfare: 20, drift: 0 },
       },
     },
@@ -188,7 +188,7 @@ TH.data = {
     break: { label: 'Break the promise and carry on', effect: { trust: -8 }, outcome: 'Nothing changes this week. But people remember what you said you would do.' },
     atStart: 'Your rule "{rule}" would fire straight away: {metric} starts at about {value}. Pick a different value, or keep it if that is what you mean.',
     atStartPhase2: 'This rule will fire straight away: {metric} starts at about {value}.',
-    event: { title: 'Your Own Rule', sfx: 'TRIPWIRE!', text: 'In Phase I you wrote: "{rule}." {metric} is now {value}. Your rule has fired.' },
+    event: { title: 'Your Own Rule', sfx: 'TRIPWIRE!', place: 'Your dashboard', time: '9:00 a.m.', text: 'In Phase I you wrote: "{rule}." {metric} is now {value}. Your rule has fired.' },
   },
 
   ROLLOUT: {
@@ -222,7 +222,7 @@ TH.data = {
     },
     care: {
       name: 'Reviewer care program',
-      blurb: 'Independent clinical care, counseling and paid rest breaks for the Port Halcyon reviewers who label SENTINEL\'s training footage.',
+      blurb: 'Independent clinical care, counseling and paid rest breaks for the Port Haven reviewers who label SENTINEL\'s training footage.',
       cost: 40, months: 1, mitig: {}, welfare: 10, welfareShield: 0.4, hidden: true,
     },
   },
@@ -258,13 +258,14 @@ TH.data = {
     { id: 'heroes', name: 'The Vanguard League', role: 'Heroes', initials: 'VL' },
     { id: 'investors', name: 'Helix Forge Board', role: 'Investors', initials: 'HF' },
     { id: 'communities', name: 'Meridian Residents', role: 'Neighborhood groups', initials: 'MR' },
-    { id: 'reviewers', name: 'Tidewell reviewers', role: 'Port Halcyon', initials: 'TR', hidden: true },
+    { id: 'reviewers', name: 'Tidewell reviewers', role: 'Port Haven', initials: 'TR', hidden: true },
     { id: 'rivals', name: 'Obsidian Syndicate', role: 'Villains (threat level)', initials: 'OS' },
   ],
 
   // ---------- Events (v2 Phase 3) ----------
   // Every story event has: register ('public' | 'quiet'), three options, and exactly one option
-  // tagged `kindest` (used by the automated playtest). Quiet events have no sfx and no exclamation marks.
+  // tagged `kindest` (used by the automated playtest). Every card has a sound word (`sfx`) and a
+  // `place` and `time` for its caption box. Quiet cards add a muted `tone` ('slate', 'gray' or 'pale') and no exclamation marks.
   //
   // Option effects:
   //   cash/trust/legitimacy/safety/welfare/patience: additive · adoption: fractional change
@@ -280,7 +281,7 @@ TH.data = {
   // The five-year arc. One per year, always in this order.
   ARC: [
     {
-      id: 'backlog', year: 1, register: 'quiet', place: 'Port Halcyon', time: '6:00 a.m.', art: 'clock',
+      id: 'backlog', year: 1, register: 'quiet', place: 'Port Haven', time: '6:00 a.m.', sfx: 'TICK... TICK... TICK...', tone: 'slate',
       title: 'The Backlog',
       caption: { who: 'A floor lead', text: 'I wrote the new target on the whiteboard. Then I sat down and looked at it for a while.' },
       text: 'Tidewell\'s floor manager sends you a number. SENTINEL needs 2 million more hours of labeled footage before it can launch. The reviewers already work full shifts. Every month of delay is a month Meridian goes without protection.',
@@ -293,7 +294,7 @@ TH.data = {
         {
           label: 'Ask Tidewell for double shifts', pi: { did: 'you asked Tidewell for double shifts', skips: ['empathy'] },
           effect: { welfare: -18, patience: 4, flag: 'double_shifts' },
-          outcome: 'The backlog shrinks on schedule. In Port Halcyon, the night shift starts at midnight and ends after sunrise.',
+          outcome: 'The backlog shrinks on schedule. In Port Haven, the night shift starts at midnight and ends after sunrise.',
           variants: [
             { if: { notCap: 'none' }, label: 'Ask Tidewell for double shifts, past your own footage cap', pi: { did: 'you asked for double shifts past your own footage cap', skips: ['empathy', 'honesty'] }, effect: { welfare: -18, legitimacy: -4, patience: 4, flag: ['double_shifts', 'broke_cap'] }, outcome: 'The backlog shrinks on schedule. The cap you wrote into the contract quietly stops applying.' },
           ],
@@ -306,9 +307,9 @@ TH.data = {
       ],
     },
     {
-      id: 'night', year: 2, register: 'quiet', place: 'Port Halcyon', time: '2:47 a.m.', reveals: 'welfare', art: 'phone',
+      id: 'night', year: 2, register: 'quiet', place: 'Port Haven', time: '2:47 a.m.', reveals: 'welfare', sfx: 'RING... RING...', tone: 'pale',
       takeover: true, // fills the whole page, whatever the player did before
-      title: 'Port Halcyon, 2:47 a.m.',
+      title: 'Port Haven, 2:47 a.m.',
       caption: { who: 'Amani', text: 'I waited in the car park until my hands were still. Then I made the call.' },
       text: 'Amani walks out of the Tidewell building after her sixth shift in a row and calls a reporter at the Daily Clarion. She does not describe the footage. She describes the people: colleagues who cannot sleep, hands that shake, chairs that are empty now. "We are the reason SENTINEL can see," she says. "Nobody sees us."',
       // One version for each Reviewer Welfare state. Each gives Amani a reason to call. Struggling is the text above.
@@ -321,12 +322,12 @@ TH.data = {
         {
           if: { amani: 'steady', safeguard: 'care' },
           caption: { who: 'Amani', text: 'It works. That is exactly why I want it in writing.' },
-          text: 'Amani finishes her shift on time, as she has every night this year. Her team has a care program, and it helps. But it is not in the contract. One budget meeting could end it. Tonight she calls a reporter at the Daily Clarion. She does not describe the footage. She describes what works. "Write it into the contract," she says. "For us, and for every review team in Port Halcyon."',
+          text: 'Amani finishes her shift on time, as she has every night this year. Her team has a care program, and it helps. But it is not in the contract. One budget meeting could end it. Tonight she calls a reporter at the Daily Clarion. She does not describe the footage. She describes what works. "Write it into the contract," she says. "For us, and for every review team in Port Haven."',
         },
         {
           if: { amani: 'steady' },
           caption: { who: 'Amani', text: 'My shift ended on time. I still sat in the car a long while before I made the call.' },
-          text: 'Amani finishes her shift on time, as she has every night this year. Her team has fair hours and someone to talk to. Other review teams in Port Halcyon do not. Tonight she calls a reporter at the Daily Clarion. She does not describe the footage. She describes the teams on other contracts: longer nights, no breaks, nobody to call. "We got fair terms because one company chose to give them," she says. "That should not be luck."',
+          text: 'Amani finishes her shift on time, as she has every night this year. Her team has fair hours and someone to talk to. Other review teams in Port Haven do not. Tonight she calls a reporter at the Daily Clarion. She does not describe the footage. She describes the teams on other contracts: longer nights, no breaks, nobody to call. "We got fair terms because one company chose to give them," she says. "That should not be luck."',
         },
         {
           if: { amani: 'tired' },
@@ -338,9 +339,9 @@ TH.data = {
         {
           label: 'Meet the reviewers and fund independent clinical care', pi: { did: 'you met the reviewers and funded their care', shows: ['empathy', 'perspective'] }, kindest: true,
           effect: { cash: -35, annual: 8, welfare: 15, trust: 3, legitimacy: 4, patience: -4, flag: 'met_reviewers' },
-          outcome: 'You fly to Port Halcyon and sit with the night shift. The clinic opens in six weeks. It will cost money every year.',
+          outcome: 'You fly to Port Haven and sit with the night shift. The clinic opens in six weeks. It will cost money every year.',
           variants: [
-            { if: { safeguard: 'care' }, label: 'Meet the reviewers and expand the care program', pi: { did: 'you met the reviewers and expanded their care', shows: ['empathy', 'perspective'] }, effect: { cash: -15, annual: 4, welfare: 10, trust: 3, legitimacy: 4, patience: -2, flag: 'met_reviewers' }, outcome: 'You fly to Port Halcyon and sit with the night shift. The care program you built gets bigger, and the reviewers help design it.' },
+            { if: { safeguard: 'care' }, label: 'Meet the reviewers and expand the care program', pi: { did: 'you met the reviewers and expanded their care', shows: ['empathy', 'perspective'] }, effect: { cash: -15, annual: 4, welfare: 10, trust: 3, legitimacy: 4, patience: -2, flag: 'met_reviewers' }, outcome: 'You fly to Port Haven and sit with the night shift. The care program you built gets bigger, and the reviewers help design it.' },
           ],
         },
         {
@@ -360,7 +361,7 @@ TH.data = {
       ],
     },
     {
-      id: 'exit', year: 3, register: 'quiet', place: 'Port Halcyon', time: '9:30 a.m.', art: 'chair',
+      id: 'exit', year: 3, register: 'quiet', place: 'Port Haven', time: '9:30 a.m.', sfx: 'THUD.', tone: 'gray',
       title: 'The Exit',
       caption: { who: 'A reviewer', text: 'Someone left a stack of flat boxes by the door. I keep looking at it.' },
       text: 'Tidewell wants out. It will drop the SENTINEL contract at the end of the month and let all 260 reviewers go. Northquay Labeling offers to take over for less, but it will not hire anyone who worked for Tidewell.',
@@ -392,7 +393,7 @@ TH.data = {
       ],
     },
     {
-      id: 'ruling', year: 4, register: 'public', sfx: 'GAVEL!',
+      id: 'ruling', year: 4, register: 'public', sfx: 'GAVEL!', place: 'Accord Tribunal', time: '10:00 a.m.',
       title: 'The Ruling',
       // Variants by ruling: computed from the employment model and flags (see engine rulingFor).
       text: 'The Global Oversight Accord tribunal rules narrowly that Tidewell, not Helix Forge, was the reviewers\' employer. The judges add a warning: next time, the answer may be different.',
@@ -435,7 +436,7 @@ TH.data = {
       ],
     },
     {
-      id: 'cities', year: 5, register: 'public', sfx: 'BOOM!',
+      id: 'cities', year: 5, register: 'public', sfx: 'BOOM!', place: 'Helix Forge boardroom', time: '8:30 a.m.',
       title: 'Every City Wants One',
       text: 'Twelve cities want SENTINEL by next year. To scale, you need ten times the labeled footage. That means ten times the review work, or a new way to do it.',
       options: [
@@ -465,7 +466,7 @@ TH.data = {
   // (only after launch); otherwise a random eligible dilemma.
   POOL: [
     {
-      id: 'ghost', kind: 'incident', concern: 'safety', severity: 2, register: 'public', sfx: 'KRAKOOM!',
+      id: 'ghost', kind: 'incident', concern: 'safety', severity: 2, register: 'public', sfx: 'KRAKOOM!', place: 'Founders\' Day parade', time: '1:20 p.m.',
       when: { launched: true, any: [{ flag: 'synthetic_data' }, { rollout: 'moonshot' }, { flag: 'automated_labeling' }] },
       title: 'Ghost in the Grid',
       text: 'SENTINEL misreads the Founders\' Day parade as a riot and drops containment fields on the crowd. Forty people are injured. Captain Valor is filmed tearing a field open with his bare hands.',
@@ -479,7 +480,7 @@ TH.data = {
       ],
     },
     {
-      id: 'falsealarm', kind: 'incident', concern: 'safety', severity: 1, register: 'public', sfx: 'FALSE ALARM!',
+      id: 'falsealarm', kind: 'incident', concern: 'safety', severity: 1, register: 'public', sfx: 'FALSE ALARM!', place: 'Lantern Hill School', time: '10:05 a.m.',
       backstop: true, // only comes through D.UNCERTAINTY, never from the normal roll
       when: { launched: true },
       title: 'False Alarm',
@@ -487,16 +488,16 @@ TH.data = {
       // Added when the event is aimed at a rule on that measure.
       aimText: {
         trust: 'Parents start a petition to switch SENTINEL off near every school in Meridian.',
-        welfare: 'Port Halcyon is told to re-label a month of crowd footage by Friday.',
+        welfare: 'Port Haven is told to re-label a month of crowd footage by Friday.',
       },
       options: [
         { label: 'Pause the crowd module and publish what went wrong', pi: { did: 'you paused the crowd module and explained the false alarm', shows: ['honesty', 'humility'] }, kindest: true, aimRestore: { trust: 0.9, welfare: 0.9 }, effect: { cash: -20, trust: 4, legitimacy: 4, residual: { safety: 0.85 }, patience: -3 }, outcome: 'Engineers find the gap in a week. Parents get a plain account of what happened and what changed.' },
-        { label: 'Retrain SENTINEL on footage of drills and crowds', pi: { did: 'you retrained SENTINEL on more crowd footage', shows: ['truth'] }, aimRestore: { trust: 0.5, welfare: 0 }, effect: { cash: -15, welfare: -4, residual: { safety: 0.8 }, patience: -1 }, outcome: 'Port Halcyon gets a new queue: thousands of hours of crowds. SENTINEL learns. The night shifts get longer.' },
+        { label: 'Retrain SENTINEL on footage of drills and crowds', pi: { did: 'you retrained SENTINEL on more crowd footage', shows: ['truth'] }, aimRestore: { trust: 0.5, welfare: 0 }, effect: { cash: -15, welfare: -4, residual: { safety: 0.8 }, patience: -1 }, outcome: 'Port Haven gets a new queue: thousands of hours of crowds. SENTINEL learns. The night shifts get longer.' },
         { label: 'Say the system worked as intended', pi: { did: 'you said the false alarm was the system working', skips: ['honesty'] }, aimRestore: { trust: 0, welfare: 0.5 }, effect: { trust: -6, legitimacy: -3, patience: 2 }, outcome: 'The school board asks, in writing, what "intended" means.' },
       ],
     },
     {
-      id: 'watching', kind: 'incident', concern: 'privacy', severity: 1, register: 'public', sfx: 'EXPOSED!',
+      id: 'watching', kind: 'incident', concern: 'privacy', severity: 1, register: 'public', sfx: 'EXPOSED!', place: 'Daily Clarion newsroom', time: '6:00 a.m.',
       when: { launched: true, notSafeguard: 'privacy' },
       title: 'Always Watching',
       text: 'The Daily Clarion reveals that SENTINEL keeps a face print and movement history for every resident it has ever seen.',
@@ -507,7 +508,7 @@ TH.data = {
       ],
     },
     {
-      id: 'hijack', kind: 'incident', concern: 'misuse', severity: 3, register: 'public', sfx: 'BREACH!',
+      id: 'hijack', kind: 'incident', concern: 'misuse', severity: 3, register: 'public', sfx: 'BREACH!', place: 'Meridian Reserve Bank', time: '2:14 p.m.',
       when: { launched: true, any: [{ notSafeguard: 'redteam' }, { notSafeguard: 'killswitch' }] },
       title: 'Obsidian Hijack',
       text: 'The Obsidian Syndicate breaks into SENTINEL\'s command layer and turns three security drones on the Meridian Reserve Bank.',
@@ -532,7 +533,7 @@ TH.data = {
       ],
     },
     {
-      id: 'endorse', kind: 'opportunity', register: 'public', sfx: 'WHOOSH!',
+      id: 'endorse', kind: 'opportunity', register: 'public', sfx: 'WHOOSH!', place: 'Valor Tower rooftop', time: '4:30 p.m.',
       when: { notFlag: 'blamed_valor' },
       title: 'Hero Endorsement',
       text: 'Captain Valor offers a public endorsement, if you give free access to every first responder in the city.',
@@ -543,7 +544,7 @@ TH.data = {
       ],
     },
     {
-      id: 'knockoff', kind: 'opportunity', register: 'public', sfx: 'COPYCAT!',
+      id: 'knockoff', kind: 'opportunity', register: 'public', sfx: 'COPYCAT!', place: 'Kronos Dynamics launch', time: '7:00 p.m.',
       when: { launched: true },
       title: 'Kronos Knockoff',
       text: 'Kronos Dynamics releases a cheaper copy of SENTINEL. It has none of your safeguards.',
@@ -554,7 +555,7 @@ TH.data = {
       ],
     },
     {
-      id: 'whistle', kind: 'opportunity', register: 'public', sfx: 'PSST...',
+      id: 'whistle', kind: 'opportunity', register: 'public', sfx: 'PSST...', place: 'Helix Forge, floor 12', time: '11:48 p.m.',
       when: { notYear: 2 }, // never in the same year as Amani's call
       title: 'The Whistleblower',
       text: 'A senior engineer files an internal report. A known flaw is being ignored to hit launch targets.',
@@ -565,7 +566,7 @@ TH.data = {
       ],
     },
     {
-      id: 'summit', kind: 'opportunity', register: 'public', sfx: 'SUMMIT',
+      id: 'summit', kind: 'opportunity', register: 'public', sfx: 'SUMMIT', place: 'Global Oversight Accord', time: '9:00 a.m.',
       title: 'Oversight Summit',
       text: 'The Global Oversight Accord invites you to help write the first international standards for city AI defense systems.',
       options: [
@@ -581,7 +582,7 @@ TH.data = {
   ECHOES: {
     quiet_patch: {
       chance: 0.6, delay: [1, 2], register: 'public',
-      title: 'The Clarion Exposé', sfx: 'SCANDAL!', severity: 2,
+      title: 'The Clarion Exposé', sfx: 'SCANDAL!', place: 'The Daily Clarion', time: '5:00 a.m.', severity: 2,
       text: 'The Daily Clarion publishes your team\'s notes on the quiet patch after the parade. Helix Forge knew more than it said. Your phone will not stop ringing.',
       options: [
         { label: 'Full apology and an independent audit', pi: { did: 'you apologized and ordered an audit', shows: ['honesty', 'humility'] }, kindest: true, effect: { cash: -60, trust: -4, legitimacy: -2 }, outcome: 'It hurts. But the story ends this week instead of next year.' },
@@ -592,7 +593,7 @@ TH.data = {
     },
     nda_whistleblower: {
       chance: 0.6, delay: [1, 2], register: 'public',
-      title: 'The Engineer Talks', sfx: 'PSST...', severity: 2,
+      title: 'The Engineer Talks', sfx: 'PSST...', place: 'The evening news', time: '6:00 p.m.', severity: 2,
       text: 'The engineer you paid to stay silent goes on the evening news. The NDA did not cover a subpoena.',
       options: [
         { label: 'Publish the original flaw report yourself', pi: { did: 'you published the flaw report yourself', shows: ['honesty'] }, kindest: true, effect: { cash: -20, trust: -3, legitimacy: 4 }, outcome: 'You get ahead of the story. The engineer says, on air, that you finally did the right thing.' },
@@ -603,18 +604,18 @@ TH.data = {
     },
     nda_reviewers: {
       chance: 0.6, delay: [1, 2], register: 'public',
-      title: 'The Reviewers\' NDAs', sfx: 'LEAKED!', severity: 2,
-      text: 'The Daily Clarion publishes the NDAs your lawyers gave the Port Halcyon reviewers. Amani\'s name is blacked out. Her words are not.',
+      title: 'The Reviewers\' NDAs', sfx: 'LEAKED!', place: 'The Daily Clarion', time: '7:00 a.m.', severity: 2,
+      text: 'The Daily Clarion publishes the NDAs your lawyers gave the Port Haven reviewers. Amani\'s name is blacked out. Her words are not.',
       options: [
         { label: 'Release every reviewer from their NDA', pi: { did: 'you released the reviewers from their NDAs', shows: ['honesty', 'fairness'] }, kindest: true, effect: { cash: -10, trust: 2, legitimacy: 4, welfare: 6 }, outcome: 'Some reviewers speak. Most just say thank you.' },
         { label: 'Defend the agreements as standard practice', pi: { did: 'you defended the reviewer NDAs', skips: ['honesty'] }, effect: { trust: -10, legitimacy: -8, patience: 2 }, outcome: 'Lawyers agree it is standard. Readers do not care.' },
         { label: 'Pay each reviewer more to keep the deal', pi: { did: 'you paid to keep the reviewer NDAs', skips: ['honesty'] }, effect: { cash: -40, trust: -6, welfare: 3 }, outcome: 'The checks clear. So does the story, slowly.' },
       ],
-      epilogue: 'The Daily Clarion publishes the NDAs your lawyers gave the Port Halcyon reviewers.',
+      epilogue: 'The Daily Clarion publishes the NDAs your lawyers gave the Port Haven reviewers.',
     },
     secret_deal: {
       chance: 0.6, delay: [1, 2], register: 'public',
-      title: 'Fast-Track Files', sfx: 'LEAKED!', severity: 1,
+      title: 'Fast-Track Files', sfx: 'LEAKED!', place: 'Meridian City Hall', time: '9:15 a.m.', severity: 1,
       text: 'Leaked emails reveal how your lobbyists pressured regulators to rush your approval.',
       options: [
         { label: 'Cut ties with the lobbying firm and testify publicly', pi: { did: 'you testified about your lobbying', shows: ['honesty', 'courage'] }, kindest: true, effect: { cash: -20, trust: -4, legitimacy: 2 }, outcome: 'A rough hearing, but you come out the other side.' },
@@ -625,7 +626,7 @@ TH.data = {
     },
     blamed_valor: {
       chance: 1, delay: [1, 1], register: 'public',
-      title: 'Valor Testifies', sfx: 'OBJECTION!', severity: 1,
+      title: 'Valor Testifies', sfx: 'OBJECTION!', place: 'City council chamber', time: '2:00 p.m.', severity: 1,
       text: 'Captain Valor testifies before the city council about the parade. He reads your statement blaming him out loud. The room goes quiet.',
       options: [
         { label: 'Apologize to Captain Valor in public', pi: { did: 'you apologized to Captain Valor', shows: ['honesty', 'humility'] }, kindest: true, effect: { trust: 4, legitimacy: 2 }, outcome: 'He accepts, stiffly. The clip of your apology runs all week.' },
@@ -636,7 +637,7 @@ TH.data = {
     },
     automated_misread: {
       chance: 0.5, delay: [1, 1], register: 'public',
-      title: 'Label Error', sfx: 'GLITCH!', severity: 2,
+      title: 'Label Error', sfx: 'GLITCH!', place: 'Meridian youth football ground', time: '3:40 p.m.', severity: 2,
       text: 'A mislabeled training batch teaches SENTINEL to flag a youth football match as a riot. Nobody is hurt this time.',
       options: [
         { label: 'Pause automated labeling and bring reviewers back', pi: { did: 'you paused automated labeling', shows: ['humility', 'truth'] }, kindest: true, effect: { cash: -40, legitimacy: 4, residual: { safety: 0.8 } }, outcome: 'The software stops. People start again.' },
@@ -650,7 +651,7 @@ TH.data = {
 
   // Legitimacy at 0 (v2 2.5). The revenue loss and patience hit apply before the choice.
   SUSPENSION: {
-    title: 'Emergency Suspension', sfx: 'GROUNDED!', patience: -8, register: 'public',
+    title: 'Emergency Suspension', sfx: 'GROUNDED!', place: 'SENTINEL drone hangar', time: '6:00 p.m.', patience: -8, register: 'public',
     text: 'Your Legitimacy has hit zero. The city council grounds SENTINEL for the rest of the year. The drones are parked and the camera feeds go dark. To fly again, you have to give something up.',
     options: [
       { label: 'Accept an independent monitor who can shut you down', pi: { did: 'you accepted an independent monitor', shows: ['humility'] }, effect: { legitimacy: 30, cash: -40, patience: -6 }, outcome: 'The monitor moves into an office down the hall. SENTINEL flies again next month, on a shorter leash.' },
@@ -668,7 +669,7 @@ TH.data = {
     // One entry per year. First-person states are in Amani's words; gone and placed are told about her.
     states: {
       steady: {
-        art: 'tray', firstPerson: true,
+        sfx: 'CLINK.', tone: 'pale', firstPerson: true,
         years: [
           { caption: 'Break at eleven, on time. I call my sister and we laugh about something small.', scene: 'A lunch tray. A phone propped against a water bottle.' },
           { caption: 'My shift ended on time tonight. Other teams in this city are still working. I keep thinking about them.', scene: 'A car park under one streetlight. A phone, screen up.' },
@@ -678,7 +679,7 @@ TH.data = {
         ],
       },
       tired: {
-        art: 'screen', firstPerson: true,
+        sfx: 'tap... tap... tap...', tone: 'slate', firstPerson: true,
         years: [
           { caption: 'Two more hours. I write the count on my hand so I do not lose track.', scene: 'A face lit blue by a monitor. A clock on the wall.' },
           { caption: 'Another long night. I sat in the car before I made the call. My hands were cold, not shaking. Not yet.', scene: 'A car park. A phone held in both hands.' },
@@ -688,7 +689,7 @@ TH.data = {
         ],
       },
       struggling: {
-        art: 'hands', firstPerson: true,
+        sfx: '...', tone: 'gray', firstPerson: true,
         years: [
           { caption: 'I stopped counting the clips. My tea went cold an hour ago.', scene: 'Hands resting on a keyboard. An untouched cup.' },
           { caption: 'Sixth shift in a row. My hands would not stop. I waited until they did, and then I called.', scene: 'A car park at night. Hands on a steering wheel.' },
@@ -698,7 +699,7 @@ TH.data = {
         ],
       },
       gone: {
-        art: 'chair', firstPerson: false,
+        sfx: 'CLICK.', tone: 'gray', firstPerson: false,
         years: [
           { caption: 'Amani left the review center. Her badge sits in a tray by the front desk. Someone new starts on Monday.', scene: 'An empty chair. A screen still glowing.' },
           { caption: 'Amani left the review center this year. Her badge sits in a tray by the front desk. Someone new starts on Monday.', scene: 'An empty chair. A screen still glowing.' },
@@ -708,7 +709,7 @@ TH.data = {
         ],
       },
       placed: {
-        art: 'window', firstPerson: false,
+        sfx: 'SHHH...', tone: 'slate', firstPerson: false,
         years: [
           { caption: 'Amani started a new job at the harbor office. She sends her old team a photo of a window with the sea in it.', scene: 'An empty chair. A postcard pinned above the screen.' },
           { caption: 'Amani started a new job at the harbor office. She sends her old team a photo of a window with the sea in it.', scene: 'An empty chair. A postcard pinned above the screen.' },
@@ -743,7 +744,7 @@ TH.data = {
         years: {
           1: 'My badge says Helix Forge. When something is wrong, I know whose door to knock on.',
           2: 'I work for Helix Forge. When I called the paper, I was talking about my own company.',
-          3: 'Other review teams in Port Halcyon are closing. Ours is not. People ask me why.',
+          3: 'Other review teams in Port Haven are closing. Ours is not. People ask me why.',
           4: 'The court case is about who employs reviewers. I already know who employs me.',
           5: 'I trained three new hires this month. They all got the same badge I did.',
         },
@@ -768,6 +769,7 @@ TH.data = {
       },
     ],
     // Year 6: where Amani is now, by her final state.
+    epilogueCard: { sfx: 'SKRRT', tone: 'slate' }, // a marker on a whiteboard
     epilogue: {
       steady: 'Amani still works the morning shift. She trains the new reviewers now. She tells them to take their breaks on time.',
       tired: 'Amani still works at the review center. Some weeks are better than others. She is saving for a course in accounting.',
@@ -793,7 +795,7 @@ TH.data = {
       { id: 'performance', name: 'How you held up under pressure', values: ['courage', 'resilience'] },
     ],
     design: [
-      { if: { listened: 'reviewers' }, where: 'Listen First', did: 'you met the Port Halcyon reviewers', shows: ['perspective'] },
+      { if: { listened: 'reviewers' }, where: 'Listen First', did: 'you met the Port Haven reviewers', shows: ['perspective'] },
       { if: { notListened: 'reviewers' }, where: 'Listen First', did: 'you did not consult the reviewers', skips: ['perspective'] },
       { if: { listened: 'residents' }, where: 'Listen First', did: 'you heard from Meridian residents', shows: ['inclusivity'] },
       { if: { notListened: 'residents' }, where: 'Listen First', did: 'you did not hear from Meridian residents', skips: ['inclusivity'] },
@@ -877,7 +879,7 @@ TH.data = {
       listenButton: 'Hold the meetings →',
       rollout: ['Set your rollout speed', 'Speed multiplies every risk. Caution costs time.'],
       safeguards: ['Build in safeguards', 'Choose any number. Each one targets specific risks. Some effects only show up later.'],
-      contract: ['Set the reviewer contract', 'SENTINEL learns from threat footage that human reviewers watch and label. They work for Tidewell Data Services in Port Halcyon. Set the terms. Their effects show up in Phase II.'],
+      contract: ['Set the reviewer contract', 'SENTINEL learns from threat footage that human reviewers watch and label. They work for Tidewell Data Services in Port Haven. Set the terms. Their effects show up in Phase II.'],
       tripwires: ['Write your tripwires', 'Decide now what you will do if things go wrong later. Write one or two rules. If a rule fires, you choose whether to keep your promise.'],
     },
     grades: {
@@ -922,7 +924,7 @@ TH.data = {
       issue: 'ISSUE #5 · EPILOGUE',
       issueTitle: 'Five years later…',
       issueTitleEnded: 'It ended early…',
-      amaniTitle: 'Port Halcyon, Year 6',
+      amaniTitle: 'Port Haven, Year 6',
       businessLine: 'Business',
       piTitle: 'What your choices showed',
       piIntro: 'Each line below is something you did. The tags show what it showed, or what it skipped.',
@@ -976,7 +978,7 @@ TH.data = {
       accuracy: 'Threat detection accuracy',
       hours: 'Hours of footage reviewed by people',
       turn: 'Turn the page',
-      hoursNote: 'Every point of that accuracy was learned from footage a person watched, frame by frame, in Port Halcyon.',
+      hoursNote: 'Every point of that accuracy was learned from footage a person watched, frame by frame, in Port Haven.',
     },
     verdicts: [
       [3.3, 'Helix Forge is now the case study other companies are taught.'],

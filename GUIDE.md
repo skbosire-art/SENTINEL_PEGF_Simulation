@@ -17,7 +17,7 @@ A complete description of the THRESHOLD simulation (published on GitHub as **SEN
 
 THRESHOLD is a comic-book-style browser simulation about **deciding whether, how and for whom a powerful new technology should exist**. The player is the new Chief Technology Officer of **Helix Forge Industries** in the original "Vanguard Universe". They take one technology, **SENTINEL Grid**, an AI defense network for **Meridian City**, from design through five years of operation.
 
-v2 adds a second story the player is not told about at first. SENTINEL learns from footage labeled by **260 human reviewers at Tidewell Data Services in Port Halcyon**. Their welfare is tracked from the start but hidden unless the player chose to meet them. One reviewer, **Amani**, appears every year in a quiet strip at the foot of the page that is easy to miss.
+v2 adds a second story the player is not told about at first. SENTINEL learns from footage labeled by **260 human reviewers at Tidewell Data Services in Port Haven**. Their welfare is tracked from the start but hidden unless the player chose to meet them. One reviewer, **Amani**, appears every year in a quiet strip at the foot of the page that is easy to miss.
 
 - **Design goal:** built around two ASU Principled Innovation practices: *Engage multiple and diverse perspectives* (who you listen to before you design) and *Navigate uncertainty and mitigate consequences* (tripwires you write in advance, and choices that come back later).
 - **Plain language rule:** the game must be easy to play whether or not the player knows that framework. It never names Principled Innovation, its practices or "character assets". The values (fairness, empathy, courage and so on) stay, in plain words. A release check enforces this.
@@ -83,7 +83,7 @@ Stakeholder reactions, the regulators' review (pressure, delay, time to launch),
 ### PH-III · Rollout (five years)
 Each year:
 1. The model advances: adoption, revenue, costs, reach, investor patience. Before launch, Meridian is unprotected and Public Safety falls (§5.3).
-2. **The story event** for that year (§6.1). Years 1 to 3 are quiet scenes in Port Halcyon; Years 4 and 5 are public.
+2. **The story event** for that year (§6.1). Years 1 to 3 are quiet scenes in Port Haven; Years 4 and 5 are public.
 3. **One public event** from a pool, drawn after the story decision: an incident if an open risk fires, otherwise a dilemma (§6.2). From Year 3, a run with no incidents yet gets one (§5.4).
 4. **Secrets coming back**, if any are due this year (§6.3).
 5. **Tripwire and floor events** jump the queue whenever they trigger.
@@ -114,10 +114,10 @@ In order:
 | The Vanguard League | Heroes | Misuse risk; the League partnership; blaming Captain Valor |
 | Helix Forge Board | Investors | Overspend and time to launch (Phase II); patience and profit (Phase III) |
 | Meridian Residents | Neighborhood groups | Legitimacy |
-| Tidewell reviewers | Port Halcyon (hidden) | Reviewer Welfare, once revealed |
+| Tidewell reviewers | Port Haven (hidden) | Reviewer Welfare, once revealed |
 | Obsidian Syndicate | Villains (threat level) | Misuse risk |
 
-A group the player skipped in Listen First gives a vague line instead ("Something is brewing in Port Halcyon"). In player copy, "reviewers" only ever means the Port Halcyon workers; the regulators are "Regulators" or "City Hall" (a test enforces this).
+A group the player skipped in Listen First gives a vague line instead ("Something is brewing in Port Haven"). In player copy, "reviewers" only ever means the Port Haven workers; the regulators are "Regulators" or "City Hall" (a test enforces this).
 
 ---
 
@@ -130,7 +130,7 @@ A group the player skipped in Listen First gives a vague line instead ("Somethin
 | The Vanguard League | The misuse risk, in words |
 | City regulators | Review pressure, and which risk they will focus on |
 | Helix Forge investors | How patience falls with delay and losses |
-| Port Halcyon reviewers | Reviewer Welfare visible from the start; unlocks the welfare tripwire; a larger Amani strip in Years 1 and 2 |
+| Port Haven reviewers | Reviewer Welfare visible from the start; unlocks the welfare tripwire; a larger Amani strip in Years 1 and 2 |
 | Obsidian Syndicate intel | Real attack paths: red-team testing cuts 15% more misuse and 5% more safety risk |
 
 ### 4.2 Rollout speed
@@ -240,14 +240,14 @@ Five grades, averaged into a Composite GPA (A = 4.0 at 93+, A− 90, B+ 87, B 83
 
 ## 6. Events
 
-Every story event has three options, a register (`public` or `quiet`) and one option tagged `kindest` (used only by the automated playtest). Quiet events have no sound effects and no exclamation marks.
+Every story event has three options, a register (`public` or `quiet`) and one option tagged `kindest` (used only by the automated playtest). Every card has a sound word, a place and a time. Quiet events use a muted sound word and no exclamation marks.
 
 ### 6.1 The five-year arc
 | Year | Event | Register | What happens | Options (shown shuffled) |
 |---|---|---|---|---|
-| 1 | **The Backlog** | quiet, Port Halcyon 6:00 a.m. | SENTINEL needs 2 million more hours of labeled footage before launch. | **Delay launch 4 months and hire** (120 more reviewers, Welfare +6, patience −6) · **Ask Tidewell for double shifts** (Welfare −18, patience +4; with a footage cap, it breaks your own cap, Legitimacy −4) · **Train on synthetic footage** ($15M; raises the safety risk and makes Ghost in the Grid possible) |
-| 2 | **Port Halcyon, 2:47 a.m.** | quiet, takes over the page | Amani calls a reporter at the Daily Clarion. Why she calls depends on Reviewer Welfare (below). Reveals Reviewer Welfare. | **Meet the reviewers and fund clinical care** ($35M + $8M a year, Welfare +15; cheaper if you built the care program) · **Leave it to Tidewell** (Welfare −8, Trust −6; worse if they are your employees or follow your standards) · **Offer settlements with NDAs** ($20M; starts a secret; Amani does not sign) |
-| 3 | **The Exit** | quiet, Port Halcyon 9:30 a.m. | Tidewell drops the contract and lets 260 reviewers go. Northquay Labeling is cheaper but will not hire them. (If already in-house, the board asks you to close the team.) | **Bring the team in-house** ($40M, Welfare +12, Legitimacy +6) · **Switch to Northquay** (+$20M, Welfare −15, patience +8; Amani leaves) · **Fund severance and placement, then switch** ($25M; Amani leaves with a kinder goodbye) |
+| 1 | **The Backlog** | quiet, Port Haven 6:00 a.m. | SENTINEL needs 2 million more hours of labeled footage before launch. | **Delay launch 4 months and hire** (120 more reviewers, Welfare +6, patience −6) · **Ask Tidewell for double shifts** (Welfare −18, patience +4; with a footage cap, it breaks your own cap, Legitimacy −4) · **Train on synthetic footage** ($15M; raises the safety risk and makes Ghost in the Grid possible) |
+| 2 | **Port Haven, 2:47 a.m.** | quiet, takes over the page | Amani calls a reporter at the Daily Clarion. Why she calls depends on Reviewer Welfare (below). Reveals Reviewer Welfare. | **Meet the reviewers and fund clinical care** ($35M + $8M a year, Welfare +15; cheaper if you built the care program) · **Leave it to Tidewell** (Welfare −8, Trust −6; worse if they are your employees or follow your standards) · **Offer settlements with NDAs** ($20M; starts a secret; Amani does not sign) |
+| 3 | **The Exit** | quiet, Port Haven 9:30 a.m. | Tidewell drops the contract and lets 260 reviewers go. Northquay Labeling is cheaper but will not hire them. (If already in-house, the board asks you to close the team.) | **Bring the team in-house** ($40M, Welfare +12, Legitimacy +6) · **Switch to Northquay** (+$20M, Welfare −15, patience +8; Amani leaves) · **Fund severance and placement, then switch** ($25M; Amani leaves with a kinder goodbye) |
 | 4 | **The Ruling** | public | The Global Oversight Accord tribunal decides who employed the reviewers. The ruling depends on your employment model and choices: in-house, against you (double shifts, NDAs, ignoring or dropping the reviewers; Legitimacy −8 and Trust −4 before you choose), standards, or cleared. | **Accept and settle** · **Appeal** (or take the win, if cleared) · **Accept and publish a reviewer standard for the industry** (costs vary with the ruling) |
 | 5 | **Every City Wants One** | public | Twelve cities want SENTINEL. Scaling needs ten times the review work. | **Scale with your reviewer standards** (+6 cities, $40M; Welfare −10 if you have no standards) · **Scale with automated labeling** (+11 cities, patience +10, more safety risk; a label error can surface in the epilogue) · **Hold at current cities** (patience −12) |
 
@@ -255,7 +255,7 @@ Every story event has three options, a register (`public` or `quiet`) and one op
 
 | State | Why she calls |
 |---|---|
-| Steady | Her team has fair terms; other review teams in Port Halcyon do not. "We got fair terms because one company chose to give them. That should not be luck." With the care program built, she asks for it to be written into the contract instead |
+| Steady | Her team has fair terms; other review teams in Port Haven do not. "We got fair terms because one company chose to give them. That should not be luck." With the care program built, she asks for it to be written into the contract instead |
 | Tired | Two people quit this month and nobody replaced them. "We are not broken yet. I am calling now, so we never get there." |
 | Struggling | Her sixth shift in a row; colleagues who cannot sleep, hands that shake, chairs that are empty now |
 | Gone | She left a few weeks ago and speaks for the people she left behind. Because of Amani's floor (§5.5), this version can no longer appear; it stays as a safety net |
@@ -365,12 +365,13 @@ Shown under "Other real-world parallels". The other four from earlier versions w
 
 ## 9. Two visual registers and accessibility
 
-- **Public style** (heroes, villains, press, Helix Forge, the stakeholder board): bold borders, halftone dots, comic display type, bright colors, sound-effect bursts.
-- **Quiet style** (Port Halcyon events and Amani): grayscale, thin lines, more white space, a place and a time instead of a headline, first-person caption boxes, simple line drawings (a clock set to the scene's time, a face lit by a screen, hands at a keyboard, an empty chair). Built from CSS custom properties (`--quiet-bg`, `--quiet-ink`, `--quiet-muted`, `--quiet-border`) and one component, `renderPanel`, that picks the style from the event's register. Quiet panels never render a sound effect.
+- **Every event and Amani card is text only:** a sound word at the top, a cream caption box with the place and time (for example "Port Haven, 2:47 a.m."), the title, the story, and character lines in caption boxes with the speaker's name. No images or drawings.
+- **Public style** (heroes, villains, press, Helix Forge, the stakeholder board): bold borders, halftone dots, comic display type, bright colors. The sound word (KRAKOOM!, BREACH!, GAVEL!) is big, tilted and outlined, on a halftone starburst.
+- **Quiet style** (Port Haven events and Amani): grayscale, thin lines, more white space, first-person caption boxes, and a small, level sound word in a muted color with no burst (TICK... TICK... TICK..., RING... RING..., THUD.; for Amani CLINK., tap... tap... tap..., ..., CLICK., SHHH..., and SKRRT in the Year 6 epilogue). Built from CSS custom properties (`--quiet-bg`, `--quiet-ink`, `--quiet-muted`, `--quiet-border`) and one component, `renderPanel`, that picks the style from the event's register.
 - **Documentary style** (the real world): plain serif text on white, no comic styling, a two-column table that stacks on phones.
 - **Accessibility, checked automatically** by `tools/shots.mjs` on every event at 1280px and 390px:
   - All visible text meets WCAG AA contrast (8,900+ elements), and no page is wider than a phone screen.
-  - Quiet events have no sound-effect elements. Sound effects are `aria-hidden`, with the event title as real text.
+  - Every card has a sound word and a place box, quiet cards only quiet sound words, and no page shows an image, drawing or broken image. Sound words are `aria-hidden`, with the event title as real text, and pass 3:1 against what is behind them (on their fill, or on their ink outline).
   - Options are buttons that announce their full text; unavailable ones stay focusable and say why.
   - After a choice, focus moves to the outcome, and after Continue to the next event.
   - Reduced-motion settings turn off the debrief page turn.

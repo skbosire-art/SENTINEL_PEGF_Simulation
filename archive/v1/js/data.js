@@ -67,8 +67,8 @@ TH.data = {
       blurb: 'A coalition of nations with strict, precautionary tech law. Approvals are slow — but trusted products travel far.',
       marketMult: 1.15, impactMult: 1.0, reg: 0.9, trust: 0.6, concernMult: { privacy: 0.85, equity: 0.9 },
     },
-    halcyon: {
-      name: 'Port Halcyon',
+    haven: {
+      name: 'Port Haven',
       tag: 'High need, thin guardrails',
       blurb: 'A fast-growing coastal megacity with enormous unmet need and weak oversight institutions.',
       marketMult: 0.7, impactMult: 1.4, reg: 0.15, trust: 0.45, concernMult: { equity: 1.3, misuse: 1.2, sovereignty: 1.15 },

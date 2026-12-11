@@ -342,54 +342,31 @@
 
   // ---------- panels: two visual registers (v2 4.1, 4.2) ----------
 
-  // Simple grayscale line drawings for quiet panels: rooms, hands, clocks and screens,
-  // never what is on a screen. Decorative: the scene is always described in text too.
-  function sceneArt(kind, time) {
-    const glow = (cx, cy, r) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="currentColor" opacity="0.08" stroke="none"/>`;
-    const clockHands = (cx, cy, r) => {
-      const m = /(\d+):(\d+)/.exec(time || '') || [0, 6, 0];
-      const h = (Number(m[1]) % 12) + Number(m[2]) / 60;
-      const at = (frac, len) => [cx + len * Math.sin(frac * 2 * Math.PI), cy - len * Math.cos(frac * 2 * Math.PI)].map((v) => v.toFixed(1)).join(' ');
-      const ticks = Array.from({ length: 12 }, (_, i) => `<path d="M${at(i / 12, r - 2)} L${at(i / 12, r - 6)}"/>`).join('');
-      return `<circle cx="${cx}" cy="${cy}" r="${r}"/>${ticks}<path d="M${cx} ${cy} L${at(h / 12, r * 0.5)}" stroke-width="2.5"/><path d="M${cx} ${cy} L${at(Number(m[2]) / 60, r * 0.78)}"/>`;
-    };
-    const art = {
-      clock: `${clockHands(80, 48, 34)}<path d="M20 96 H140" opacity="0.5"/>`,
-      phone: `${glow(84, 46, 30)}<circle cx="70" cy="38" r="14"/><path d="M44 96 C46 70 94 70 96 96"/><rect x="84" y="40" width="12" height="20" rx="2"/><path d="M84 54 C80 56 78 60 80 64"/><path d="M118 20 V96 M118 20 H150" opacity="0.5"/>`,
-      screen: `${glow(104, 42, 34)}<rect x="84" y="20" width="48" height="34" rx="2"/><path d="M108 54 V64 M96 64 H120"/><circle cx="60" cy="44" r="13"/><path d="M36 96 C38 70 82 70 84 96"/>${clockHands(24, 22, 11).replace(/stroke-width="2.5"/, 'stroke-width="1.5"')}`,
-      hands: `<rect x="22" y="58" width="96" height="24" rx="3"/><path d="M30 66 H110 M30 74 H110" opacity="0.5"/><path d="M40 58 C40 46 58 44 62 56"/><path d="M78 56 C82 44 100 46 100 58"/><path d="M130 52 H148 L145 80 H133 Z"/><path d="M148 58 C156 58 156 70 147 70"/>`,
-      chair: `${glow(118, 34, 26)}<rect x="98" y="18" width="40" height="28" rx="2"/><path d="M118 46 V56 M106 56 H130 M90 56 H150"/><path d="M42 30 H70 V62 H42 Z"/><path d="M38 62 H74 M56 62 V80 M42 90 L56 80 L70 90"/>`,
-      tray: `<path d="M20 80 H120 L112 90 H28 Z"/><rect x="40" y="62" width="30" height="16" rx="3"/><path d="M88 40 V78 M100 40 V78 M88 40 H100"/><rect x="104" y="48" width="12" height="28" rx="2" transform="rotate(-12 110 62)"/>`,
-      window: `<rect x="40" y="12" width="80" height="60" rx="2"/><path d="M80 12 V72 M40 42 H120"/><path d="M46 60 Q54 54 62 60 T78 60 M84 60 Q92 54 100 60 T116 60" opacity="0.6"/><rect x="126" y="40" width="22" height="16" transform="rotate(8 137 48)"/><path d="M20 96 H140" opacity="0.5"/>`,
-    }[kind];
-    if (!art) return '';
-    return `<svg viewBox="0 0 160 100" class="scene-art" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${art}</svg>`;
+  // Every event and Amani card is a text-only comic card: a sound word, a caption box with the
+  // place and time, the title, then the story. The sound word is decorative (aria-hidden); the title
+  // is the real heading. Loud (public) words are big, tilted and sit on a halftone starburst.
+  // Quiet words are smaller, level and muted, with no burst.
+  function soundWord(p) {
+    if (!p.sfx) return '';
+    const cls = p.register === 'quiet' ? `sfx sfx-quiet tone-${p.tone || 'gray'}` : 'sfx';
+    return `<p class="${cls}" aria-hidden="true"><span>${esc(p.sfx)}</span></p>`;
   }
 
-  // One panel component for every event and for Amani. The style comes from `p.register`:
-  // public panels are loud (bursts, display type); quiet panels never render a sound effect.
   function renderPanel(p) {
+    const quiet = p.register === 'quiet';
     const id = p.id ? ` id="${p.id}" tabindex="-1"` : '';
     const label = p.id ? ` aria-labelledby="${p.id}-title"` : p.label ? ` aria-label="${esc(p.label)}"` : '';
     const titleId = p.id ? ` id="${p.id}-title"` : '';
-    if (p.register === 'quiet') {
-      const caption = p.caption ? `<figure class="caption-box"><blockquote>${esc(p.caption.text)}</blockquote><figcaption>${esc(p.caption.who)}</figcaption></figure>` : '';
-      return `<section class="panel quiet ${p.cls || ''}"${id}${label}>
-        ${p.kicker ? `<p class="quiet-head">${p.kicker}</p>` : ''}
-        ${p.art && !p.noArt ? `<div class="quiet-art">${sceneArt(p.art, p.time)}</div>` : ''}
-        ${p.title ? `<h3${titleId}>${p.title}</h3>` : ''}
-        ${p.intro || ''}
-        ${p.text ? `<p class="lede">${esc(p.text)}</p>` : ''}
-        ${caption}
-        ${p.body || ''}
-      </section>`;
-    }
-    return `<section class="panel public ${p.cls || ''}"${id}${label}>
-      ${p.sfx ? `<div class="sfx" aria-hidden="true">${p.sfx}</div>` : ''}
-      ${p.kicker ? `<span class="kicker">${p.kicker}</span>` : ''}
+    const place = p.place ? `<p class="place-box">${esc(p.place)}</p>` : '';
+    const tag = p.kicker ? `<span class="kicker">${p.kicker}</span>` : '';
+    const caption = p.caption ? `<figure class="caption-box"><blockquote>${esc(p.caption.text)}</blockquote><figcaption>${esc(p.caption.who)}</figcaption></figure>` : '';
+    return `<section class="panel ${quiet ? 'quiet' : 'public'} ${p.cls || ''}"${id}${label}>
+      ${soundWord(p)}
+      ${place || tag ? `<div class="card-head">${place}${tag}</div>` : ''}
       ${p.title ? `<h3${titleId}>${p.title}</h3>` : ''}
       ${p.intro || ''}
       ${p.text ? `<p class="lede">${esc(p.text)}</p>` : ''}
+      ${caption}
       ${p.body || ''}
     </section>`;
   }
@@ -413,16 +390,15 @@
     const A = D.AMANI;
     const st = amaniState(run);
     const s = { ...A.states[st], ...amaniYear(run, st) };
-    const time = A.times[(run.year - 1) % A.times.length];
+    const place = `${D.CONTRACTOR.city}, ${A.times[(run.year - 1) % A.times.length]}`;
     const firstPerson = A.states[st].firstPerson;
     return renderPanel({
       register: 'quiet',
       cls: `amani ${size}`,
-      label: `${D.CONTRACTOR.city}, ${time}`,
-      kicker: `${D.CONTRACTOR.city}, ${time}`,
-      art: s.art,
-      time,
-      noArt: size === 'strip',
+      label: place,
+      place,
+      sfx: s.sfx,
+      tone: s.tone,
       intro: run.yearInfo.revealed ? `<p class="amani-reveal">${A.reveal}</p>` : '',
       caption: firstPerson ? { who: A.name, text: s.caption } : null,
       body: `${firstPerson ? '' : `<p class="amani-caption">${s.caption}</p>`}${s.aside ? `<p class="amani-aside">${s.aside}</p>` : ''}<p class="amani-scene">${s.scene}</p>`,
@@ -468,10 +444,10 @@
     let kindLabel = R.kinds[cur.kind];
     if (cur.kind === 'incident') kindLabel = `${R.kinds.incident} · ${concern(ev.concern).label.toUpperCase()}`;
     // The arc's quiet events name a place and a time instead of a category.
-    if (cur.kind === 'arc') {
-      const where = `${ev.place}, ${ev.time}`;
-      kindLabel = ev.register !== 'quiet' ? R.kinds.arcPublic : where === ev.title ? ev.place : where;
-    }
+    // Every card's caption box names a place and a time. Quiet cards carry no category tag.
+    let where = ev.place ? `${ev.place}, ${ev.time}` : '';
+    if (where === ev.title) where = ev.place; // the Year 2 title already says it
+    if (cur.kind === 'arc') kindLabel = ev.register !== 'quiet' ? R.kinds.arcPublic : '';
     let fallout = '';
     if (cur.fallout && cur.kind === 'suspension') {
       fallout = `<div class="fallout">SENTINEL GROUNDED → Revenue lost this year ${money(cur.fallout.lost)} · Investor patience ${signed(cur.fallout.patience)}</div>`;
@@ -517,6 +493,7 @@
       ...ev,
       id: 'event',
       cls: `event ${cur.kind}${ev.takeover ? ' takeover-panel' : ''}`,
+      place: where,
       kicker: kindLabel,
       body: `${fallout}${body}`,
     });
@@ -671,7 +648,7 @@
       <div class="issue-block"><h3>${B.epilogueTitle}</h3><p class="small">${B.epilogueIntro}</p>
         <ol class="moments">${run.epilogue.map((e) => `<li>${e.text} <span class="chip red">Trust ${signed(D.EPILOGUE_HIT.trust)}</span> <span class="chip red">Legitimacy ${signed(D.EPILOGUE_HIT.legitimacy)}</span>${noteList(e.notes)}</li>`).join('')}</ol></div>` : '';
     const st = amaniState(run);
-    const amani = renderPanel({ register: 'quiet', cls: 'amani open', label: B.amaniTitle, kicker: B.amaniTitle, art: D.AMANI.states[st].art, text: D.AMANI.epilogue[st] });
+    const amani = renderPanel({ register: 'quiet', cls: 'amani open', label: B.amaniTitle, place: B.amaniTitle, ...D.AMANI.epilogueCard, text: D.AMANI.epilogue[st] });
 
     return `
       <section class="panel yellow issue">
