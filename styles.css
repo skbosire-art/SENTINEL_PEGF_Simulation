@@ -237,9 +237,11 @@ input[type='range'] { flex: 1; min-width: 220px; accent-color: var(--red); heigh
 .years .y.now { background: var(--yellow); border-color: var(--ink); color: var(--ink); box-shadow: 3px 3px 0 var(--ink); }
 
 .event { position: relative; overflow: visible; }
-.event.incident { background: #fff1f2; }
-.event.scandal { background: #f5f3ff; }
-.event.opportunity { background: #eff6ff; }
+/* Every card (loud and Port Haven): thick frame, solid offset shadow, paper with a halftone texture. */
+.event, .panel.quiet { background-color: #fffaf0; background-image: radial-gradient(var(--card-dots, rgb(21 17 14 / 0.07)) 1.1px, transparent 1.4px); background-size: 7px 7px; }
+.event.incident { background-color: #fff1f2; }
+.event.scandal { background-color: #f5f3ff; }
+.event.opportunity { background-color: #eff6ff; }
 /* Card head: the sound word, then the place-and-time caption box (and, on loud cards, the category). */
 .card-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; margin: 0 0 0.8rem; }
 .place-box {
@@ -268,16 +270,14 @@ input[type='range'] { flex: 1; min-width: 220px; accent-color: var(--red); heigh
   .sfx:not(.sfx-quiet) { animation: sfx-pop 0.35s cubic-bezier(0.2, 1.5, 0.4, 1) both; }
 }
 @keyframes sfx-pop { from { transform: rotate(-5deg) scale(0.6); opacity: 0; } to { transform: rotate(-5deg) scale(1); opacity: 1; } }
-/* Quiet: same lettering and outline, smaller, level, muted, no burst. */
-.sfx.sfx-quiet {
-  transform: none; margin: 0 0 0.8rem; padding: 0; font-size: 1.7rem; letter-spacing: 0.07em; white-space: normal;
-  -webkit-text-stroke-width: 2px; text-shadow: none;
+/* Port Haven words: the same burst, in blue. Each tone is a shade of cyan; navy letters pass 3:1 on all. */
+.quiet .sfx.sfx-quiet { --fill: #0c2d6b; --burst: #22d3ee; --dots: rgb(29 78 216 / 0.28); }
+.quiet .sfx.sfx-quiet.tone-gray { --burst: #67e8f9; }
+.quiet .sfx.sfx-quiet.tone-pale { --burst: #a5f3fc; }
+/* Phones: long Port Haven words (TICK... TICK... TICK...) wrap inside the burst instead of running off the card. */
+@media (max-width: 600px) {
+  .quiet .sfx.sfx-quiet { white-space: normal; max-width: calc(100% - 3rem); font-size: 1.9rem; line-height: 1.05; text-align: center; }
 }
-.sfx-quiet::before, .sfx-quiet::after, .sfx-quiet span::before { content: none; }
-/* Muted, but each fill passes 3:1 on the quiet card by itself (the outline is extra edging). */
-.sfx.sfx-quiet.tone-slate { --fill: #6b7f9e; } /* 3.67:1 */
-.sfx.sfx-quiet.tone-gray { --fill: #84847f; }  /* 3.38:1, soft gray */
-.sfx.sfx-quiet.tone-pale { --fill: #94782a; }  /* 3.80:1, muted ochre (pale yellow cannot pass on a light card) */
 .fallout { font-family: var(--mono); font-size: 0.8rem; background: var(--ink); color: #fff; padding: 0.5rem 0.75rem; border-radius: 3px; margin: 0.6rem 0 1rem; }
 .options { display: grid; gap: 0.7rem; }
 .option {
@@ -358,32 +358,30 @@ ul.spill li { font-family: var(--mono); font-size: 0.78rem; background: #fff1f2;
 .heard .said { font-size: 0.82rem; }
 .avatar.unknown { background: #e7e2d8; color: var(--muted); border-style: dashed; }
 .bubble.unknown { background: #f4f1ea; color: var(--muted); border-style: dashed; box-shadow: none; }
-.event.echo { background: #f5f3ff; }
-.event.suspension { background: #fff1f2; }
-.event.tripwire { background: #fffbea; }
-/* ---------- Quiet register (v2 4.2) ---------- */
+.event.echo { background-color: #f5f3ff; }
+.event.suspension { background-color: #fff1f2; }
+.event.tripwire { background-color: #fffbea; }
+/* ---------- Port Haven cards (quiet register): the comic frame of the loud cards, in a blue world ---------- */
 .panel.quiet {
-  background: var(--quiet-bg); color: var(--quiet-ink); border: var(--quiet-line); box-shadow: none;
-  border-radius: 2px; padding: var(--quiet-space);
+  --card-dots: rgb(29 78 216 / 0.14);
+  background-color: #dcefff; color: var(--ink); border: var(--line); box-shadow: var(--shadow);
+  border-radius: 4px; padding: 1.5rem;
 }
-.quiet h3 { font-family: var(--quiet-font); font-weight: 600; font-size: 1.3rem; letter-spacing: 0; line-height: 1.3; }
-.quiet .lede { font-size: 1.02rem; line-height: 1.75; max-width: 62ch; }
-.caption-box { margin: 1.25rem 0; padding: 0.7rem 0.95rem; background: var(--quiet-paper); border: var(--quiet-line); max-width: 46ch; }
-.caption-box blockquote { margin: 0; font-size: 0.95rem; }
-.caption-box figcaption { font-family: var(--mono); font-size: 0.72rem; color: var(--quiet-muted); margin-top: 0.35rem; }
-.quiet .option { background: var(--quiet-paper); color: var(--quiet-ink); border: var(--quiet-line); box-shadow: none; font-weight: 500; }
-.quiet .option:hover:not([aria-disabled='true']) { background: var(--quiet-hover); }
-.quiet .option:focus-visible, .quiet .btn:focus-visible { outline: 2px solid var(--quiet-ink); outline-offset: 3px; }
-.quiet .option .letter { font-family: var(--mono); font-size: 0.85rem; border: var(--quiet-line); background: transparent; }
-.quiet .outcome { background: var(--quiet-paper); border-left: 3px solid var(--quiet-border); }
-.quiet .chip, .quiet .chip.red, .quiet .chip.green { background: var(--quiet-paper); border: var(--quiet-line); color: var(--quiet-ink); }
-.quiet .fallout { background: var(--quiet-ink); }
-.quiet .btn, .quiet .btn.red {
-  font-family: var(--quiet-font); font-size: 0.95rem; font-weight: 600; letter-spacing: 0;
-  background: var(--quiet-ink); color: #fff; border: 1px solid var(--quiet-ink); box-shadow: none; padding: 0.55rem 1.1rem;
+.quiet .lede { font-size: 1.02rem; line-height: 1.7; max-width: 62ch; }
+.quiet .place-box { background: var(--yellow); }
+.quiet .warn { color: #8a1c1c; } /* the usual red is too light on blue */
+/* Character lines: a white speech balloon with a tail, the speaker's name under it. */
+.caption-box { margin: 1.1rem 0 1.4rem; max-width: 48ch; }
+.caption-box blockquote {
+  position: relative; margin: 0; padding: 0.8rem 1rem; background: #fff; color: var(--ink);
+  border: var(--line); border-radius: 18px; box-shadow: 4px 4px 0 var(--ink); font-size: 0.98rem; line-height: 1.5;
 }
-.quiet .btn:hover { transform: none; box-shadow: none; background: #000; }
-.quiet .warn { color: #8a1c1c; }
+.caption-box blockquote::after {
+  content: ''; position: absolute; left: 28px; bottom: -16px; width: 22px; height: 16px;
+  background: #fff; border-right: var(--line); border-bottom: var(--line);
+  transform: skewX(-35deg); clip-path: polygon(0 0, 100% 0, 100% 100%);
+}
+.caption-box figcaption { margin: 1.15rem 0 0 0.9rem; font-family: var(--display); font-size: 1.1rem; letter-spacing: 0.04em; color: var(--ink); }
 .outcome:focus, .panel:focus { outline: none; }
 .outcome:focus-visible { outline: 2px solid var(--blue); }
 
@@ -391,25 +389,27 @@ ul.spill li { font-family: var(--mono); font-size: 0.78rem; background: #fff1f2;
 .panel.quiet.takeover-panel { min-height: 82vh; padding: 3rem clamp(1.25rem, 5vw, 4rem); display: flex; flex-direction: column; justify-content: center; }
 .takeover-panel h3 { font-size: 1.6rem; }
 
-/* Amani: a thin strip in Years 1 and 2 (sound word, place box, her line), larger if you met the
-   reviewers, full after the reveal. */
-.amani.strip { padding: 0.5rem 0.9rem; margin-top: 2.5rem; }
-.amani.strip:not(.larger) { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.7rem; }
-.amani.strip:not(.larger) .sfx-quiet { font-size: 1.05rem; margin: 0; -webkit-text-stroke-width: 1.25px; }
+/* Amani: a thin strip in Years 1 and 2 (small burst, yellow place box, her line in a balloon), larger if
+   you met the reviewers, full after the reveal. All in the blue Port Haven style. */
+.amani.strip { margin-top: 2.5rem; }
+.amani.strip:not(.larger) { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.9rem; padding: 0.6rem 1rem; box-shadow: 4px 4px 0 var(--ink); }
+.amani.strip:not(.larger) .sfx { font-size: 1.05rem; margin: 0.35rem 0.5rem 0.35rem 0.6rem; padding: 0.2rem 0.7rem; -webkit-text-stroke-width: 1.5px; text-shadow: 1.5px 1.5px 0 var(--ink); }
+.amani.strip:not(.larger) .sfx::before { transform: translate(3px, 3px); }
 .amani.strip:not(.larger) .card-head { margin: 0; }
 .amani.strip:not(.larger) .place-box { font-size: 0.68rem; padding: 0.1rem 0.4rem; }
-.amani.strip .caption-box { display: inline; border: 0; padding: 0; background: none; margin: 0; }
-.amani.strip .caption-box blockquote, .amani.strip .amani-caption { display: inline; font-size: 0.8rem; margin: 0; }
+.amani.strip:not(.larger) .caption-box { flex: 1 1 16rem; margin: 0.1rem 0 0.5rem; max-width: none; }
+.amani.strip:not(.larger) .caption-box blockquote { padding: 0.35rem 0.7rem; border-width: 2px; border-radius: 12px; box-shadow: 2px 2px 0 var(--ink); font-size: 0.82rem; }
+.amani.strip:not(.larger) .caption-box blockquote::after { left: 16px; bottom: -10px; width: 13px; height: 10px; border-right-width: 2px; border-bottom-width: 2px; }
+.amani.strip:not(.larger) .amani-caption { font-size: 0.82rem; margin: 0; flex: 1 1 16rem; }
 .amani.strip .caption-box figcaption, .amani.strip .amani-reveal, .amani.strip .amani-aside { display: none; }
-.amani.strip.larger { padding: 1rem 1.25rem; }
-.amani.strip.larger .sfx-quiet { font-size: 1.35rem; margin-bottom: 0.6rem; }
-.amani.strip.larger .card-head { margin-bottom: 0.5rem; }
-.amani.strip.larger .caption-box { display: block; border: var(--quiet-line); padding: 0.6rem 0.9rem; background: var(--quiet-paper); margin: 0.5rem 0; }
-.amani.strip.larger .caption-box blockquote { display: block; font-size: 0.9rem; }
+.amani.strip.larger { padding: 1.1rem 1.25rem; }
+.amani.strip.larger .sfx { font-size: 1.6rem; margin-bottom: 1rem; }
+.amani.strip.larger .card-head { margin-bottom: 0.6rem; }
+.amani.strip.larger .caption-box blockquote { font-size: 0.92rem; }
 .amani.strip.larger .caption-box figcaption, .amani.strip.larger .amani-aside { display: block; }
 .amani-caption { margin: 0.35rem 0 0; font-size: 0.95rem; }
 .amani-aside { margin: 0.35rem 0 0; font-size: 0.9rem; color: var(--quiet-ink); }
-.amani-reveal { margin: 0 0 0.75rem; font-size: 0.88rem; border-left: 3px solid var(--quiet-border); padding-left: 0.6rem; }
+.amani-reveal { margin: 0 0 0.9rem; font-size: 0.88rem; border-left: 4px solid var(--ink); padding-left: 0.6rem; }
 
 
 /* ---------- Debrief: the telemetry page turn (v2 4.4) ---------- */
@@ -441,7 +441,6 @@ ul.spill li { font-family: var(--mono); font-size: 0.78rem; background: #fff1f2;
 .word-row blockquote.none { font-weight: 400; color: var(--muted); font-style: italic; }
 label.reflect { display: grid; gap: 0.4rem; margin: 0.9rem 0 0.2rem; font-weight: 600; }
 label.reflect textarea { font: inherit; font-weight: 400; padding: 0.5rem 0.7rem; border: 2px solid var(--ink); border-radius: 4px; resize: vertical; width: 100%; }
-.quiet label.reflect textarea { border: var(--quiet-line); }
 textarea:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
 .paths { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; }
 .path { border: 2px solid var(--ink); border-radius: 4px; padding: 0.9rem; background: #fff; }

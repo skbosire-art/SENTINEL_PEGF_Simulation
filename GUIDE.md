@@ -240,7 +240,7 @@ Five grades, averaged into a Composite GPA (A = 4.0 at 93+, A− 90, B+ 87, B 83
 
 ## 6. Events
 
-Every story event has three options, a register (`public` or `quiet`) and one option tagged `kindest` (used only by the automated playtest). Every card has a sound word, a place and a time. Quiet events use a muted sound word and no exclamation marks.
+Every story event has three options, a register (`public` or `quiet`) and one option tagged `kindest` (used only by the automated playtest). Every card has a sound word, a place and a time. Quiet (Port Haven) events use a quiet sound word and no exclamation marks.
 
 ### 6.1 The five-year arc
 | Year | Event | Register | What happens | Options (shown shuffled) |
@@ -369,7 +369,7 @@ Shown under "Other real-world parallels". The other four from earlier versions w
 
 - **Every event and Amani card is text only:** a sound word at the top, a cream caption box with the place and time (for example "Port Haven, 2:47 a.m."), the title, the story, and character lines in caption boxes with the speaker's name. No images or drawings.
 - **Public style** (heroes, villains, press, Helix Forge, the stakeholder board): bold borders, halftone dots, comic display type, bright colors. The sound word (KRAKOOM!, BREACH!, GAVEL!) is big, tilted and outlined, on a halftone starburst.
-- **Quiet style** (Port Haven events and Amani): grayscale, thin lines, more white space, first-person caption boxes, and a small, level sound word in a muted slate, gray or ochre with no burst (TICK... TICK... TICK..., RING... RING..., THUD.; for Amani CLINK., tap... tap... tap..., ..., CLICK., SHHH...; in the Year 6 epilogue SKRRT, a marker on a whiteboard, only when she trains new reviewers, scritch... scritch... (a pencil doing sums) while she is still at the review center, and ... once she has stepped away). Built from CSS custom properties (`--quiet-bg`, `--quiet-ink`, `--quiet-muted`, `--quiet-border`) and one component, `renderPanel`, that picks the style from the event's register.
+- **Port Haven style** (Port Haven events, Amani's strip and panel, and the Year 6 epilogue): the same comic frame, title font, caption box and option buttons as the loud cards, in a blue world: a pale sky-blue card with a blue halftone, a cyan starburst with navy letters behind the sound word, a yellow place-and-time caption, and character lines in white speech balloons with the speaker's name under them. The thin Year 1 and 2 strip is the same card, shorter. Sound words keep their quiet punctuation (TICK... TICK... TICK..., RING... RING..., THUD.; for Amani CLINK., tap... tap... tap..., ..., CLICK., SHHH...; in the Year 6 epilogue SKRRT, a marker on a whiteboard, only when she trains new reviewers, scritch... scritch... (a pencil doing sums) while she is still at the review center, and ... once she has stepped away). One component, `renderPanel`, picks the style from the event's register; the blue scheme lives in the `.panel.quiet` rules in `styles.css`.
 - **Documentary style** (the real world): plain serif text on white, no comic styling, a two-column table that stacks on phones.
 - **Accessibility, checked automatically** by `tools/shots.mjs` on every event at 1280px and 390px:
   - All visible text meets WCAG AA contrast (8,900+ elements), and no page is wider than a phone screen.

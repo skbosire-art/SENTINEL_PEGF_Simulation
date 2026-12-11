@@ -57,9 +57,9 @@ Most changes only touch `js/data.js`. SENTINEL has a hidden risk profile across 
 live in `ECHOES`. Every event has three options, a `register` (`public` or `quiet`) and one option
 tagged `kindest`. Every card is text only: a sound word (`sfx`), a caption box from `place` and
 `time`, the title and the story. The register picks the style: public cards are loud comic panels
-with a tilted sound word on a starburst; quiet cards (Port Haven and Amani) are muted, with a small
-level sound word in a `tone` (slate, gray, or pale, which shows as a muted ochre). Quiet colors are CSS variables starting
-`--quiet-` in `styles.css`. How the model works is described in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+with a tilted sound word on a starburst in yellow and red; quiet cards (Port Haven and Amani) use the
+same comic frame in blue: a sky-blue card, a cyan burst (its shade set by `tone`), a yellow place
+caption and speech balloons. The blue scheme is in the `.panel.quiet` rules in `styles.css`. How the model works is described in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ### Checking after edits
 

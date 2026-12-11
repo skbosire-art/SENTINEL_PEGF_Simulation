@@ -75,7 +75,7 @@ const screens = [
 const problems = [];
 const sfxSeen = new Map();
 // Sound words are aria-hidden, so the general check skips them. Large text needs 3:1 against what
-// is behind it: the starburst on loud cards, the card on quiet ones. The fill itself must pass;
+// is behind it: the starburst (loud and Port Haven cards alike), or the card if there is no burst. The fill itself must pass;
 // the ink outline is extra edging and is reported but not counted.
 const SFX_CONTRAST = `(() => {
   const rgb = (c) => (/rgba?\\(([^)]+)\\)/.exec(c) || [0, '255,255,255'])[1].split(/[\\s,\\/]+/).filter(Boolean).map(Number);
@@ -85,7 +85,8 @@ const SFX_CONTRAST = `(() => {
   const bgOf = (el) => { for (let e = el; e; e = e.parentElement) { const c = getComputedStyle(e).backgroundColor; const v = rgb(c); if (v.length < 4 || v[3] > 0) { if (c !== 'rgba(0, 0, 0, 0)') return v; } } return [255, 255, 255]; };
   return [...document.querySelectorAll('.sfx')].map((el) => {
     const cs = getComputedStyle(el), quiet = el.classList.contains('sfx-quiet');
-    const back = quiet ? bgOf(el.parentElement) : rgb(getComputedStyle(el, '::after').backgroundColor);
+    const burst = getComputedStyle(el, '::after');
+    const back = burst.content !== 'none' ? rgb(burst.backgroundColor) : bgOf(el.parentElement);
     const fill = ratio(rgb(cs.color), back), outline = ratio(rgb(cs.webkitTextStrokeColor), back);
     const ok = fill >= 3;
     return { text: el.textContent.trim(), quiet, fill: Math.round(fill * 100) / 100, outline: Math.round(outline * 100) / 100, ok };
